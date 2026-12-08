@@ -171,8 +171,8 @@ Windows PowerShell 需先分行设置 `$env:DATABASE_URL` / `$env:PYTHONPATH`，
 
 ## 测试票据
 
-仓库根目录的 `examples/` 里有 50 张增值税发票图片（JPG，约 28 MB），文件名统一为
-`vat_00xx.jpg`，取自公开票据数据集 **03_InvoiceDatasets_FuxiJia**。
+仓库根目录的 `examples/` 里放了 12 张增值税发票图片（JPG，约 7 MB），文件名沿用数据集
+原始编号（`vat_00xx.jpg`），取自公开票据数据集 **03_InvoiceDatasets_FuxiJia** 的节选。
 
 - **上传试用**：在「上传解析」页整批拖进去，即可完整走一遍识别 → 判卷 → 冲突裁决 → 入账；
 - **跑评测**：`python scripts/eval_ablation.py --images examples --limit 3`（见下文「消融评测」）；
@@ -340,7 +340,7 @@ python scripts/eval_ablation.py \
 ```text
 Invoice-Manager/                           # 仓库根（以下路径均相对此目录）
 ├── start.bat                              # 一键启动全部四个服务（Windows 双击）
-├── examples/                              # 50 张测试发票（来源见「测试票据」）
+├── examples/                              # 12 张测试发票（来源见「测试票据」）
 ├── backend/
 │   ├── app/services/ocr_service.py        # 识别优先级编排
 │   ├── app/services/minicpm_ocr_service.py# MiniCPM-OCR 1.0（direct / sdk）
