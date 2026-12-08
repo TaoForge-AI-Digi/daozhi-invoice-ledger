@@ -93,5 +93,7 @@ runs/
 
 # Local model weights (GB-scale). Default location is <workspace>/models/,
 # outside this repo; these rules guard against accidentally committing them.
-models/
+# Anchored to the repo root on purpose: a bare `models/` pattern also swallowed
+# backend/app/models/ and kept the whole ORM layer out of version control.
+/models/
 *.gguf
