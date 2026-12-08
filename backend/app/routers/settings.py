@@ -24,12 +24,9 @@ from app.services.minicpm_ocr_service import (
     sdk_environment,
 )
 from app.services.llm_service import (
-    ANTHROPIC_API_VERSION,
     PROVIDERS,
     _get_max_tokens_param,
     _get_temperature_param,
-    build_anthropic_messages_url,
-    extract_anthropic_text,
     get_llm_service,
     reset_llm_service,
 )
@@ -535,32 +532,6 @@ async def _test_openai_compatible_async(
         return extract_chat_completion_text(data)
 
 
-async def _test_anthropic_async(
-    base_url: str,
-    api_key: str,
-    model: str,
-) -> str:
-    url = build_anthropic_messages_url(base_url)
-    headers = {
-        "x-api-key": api_key,
-        "anthropic-version": ANTHROPIC_API_VERSION,
-        "content-type": "application/json",
-    }
-    payload = {
-        "model": model,
-        "max_tokens": 16,
-        "system": "You are a helpful assistant.",
-        "messages": [{"role": "user", "content": "Reply with exactly: OK"}],
-    }
-    async with httpx.AsyncClient(timeout=15.0) as client:
-        response = await client.post(url, json=payload, headers=headers)
-        response.raise_for_status()
-        data = response.json()
-        if not isinstance(data, dict):
-            raise RuntimeError("API返回了非JSON对象响应")
-        return extract_anthropic_text(data)
-
-
 @router.post("/llm/test-config", response_model=ConfigTestResponse)
 async def test_llm_config(
     request: ConfigTestRequest,
@@ -596,10 +567,7 @@ async def test_llm_config(
 
     start = time.monotonic()
     try:
-        if preset.protocol == "anthropic":
-            result_text = await _test_anthropic_async(base_url, api_key, model)
-        else:
-            result_text = await _test_openai_compatible_async(base_url, api_key, model)
+        result_text = await _test_openai_compatible_async(base_url, api_key, model)
 
         elapsed_ms = int((time.monotonic() - start) * 1000)
         return ConfigTestResponse(
