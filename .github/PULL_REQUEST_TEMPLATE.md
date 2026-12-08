@@ -1,38 +1,37 @@
 # Pull Request
 
-**Open as Ready for review, never as Draft. Any section left empty means the PR is not ready for review.**
+## 概要
 
-## Summary
+<!-- 一句话说明合并后，用户能感知到的行为或 API 会变成什么样 -->
 
-<one paragraph: what user-visible or API-visible state changes when this merges>
+## 背景
 
-## Why
+<!-- 为什么要改：遇到的痛点、约束或缺陷。关联 issue 写 closes #NNN -->
 
-<one paragraph: the user pain or constraint that justifies this change. Cite the issue: closes #NNN>
+## 改动内容
 
-## Approach
+<!-- 逐条列出改了什么，点名涉及的模块 -->
 
-<one or two paragraphs: how it was implemented. Name modules touched, key design choices, alternatives rejected with the constraint that ruled them out, and anything intentionally deferred>
+-
+-
 
-## How I Tested
+## 验证方式
 
-<for frontend changes: include ### Before / ### After screenshots, numbered manual flows, browser matrix>
+<!-- 给出可复现的步骤。前端改动附修改前后截图，后端改动附 curl 或测试输出 -->
 
-<for backend changes: include end-to-end test case table with test file:line, verbatim test output redacted as needed, and curl or multica CLI evidence for new endpoints>
+```bash
+cd backend && python -m pytest -q
+cd packages/invoice-core && python -m pytest -q
+cd frontend && npx tsc --noEmit && npm run build
+```
 
-<for any change: include existing tests run, new tests added with file:line, and lint/typecheck output>
+## 影响面
 
-A PR with no validation evidence in this section is rejected at first read.
+<!-- 识别链路、导出格式、数据库结构是否受影响 -->
 
-## Rollback Plan
+- 数据库迁移：无 / 有（说明）
+- 已入库票据需重新解析：否 / 是（说明）
 
-<how to revert. State two things explicitly:
+## 备注
 
-1. **Maximum blast radius** of a wrong merge (zero / single feature / data integrity / cross-tenant — pick the most severe accurate label)
-2. **Time-to-rollback** (under one minute / one deploy cycle / requires data migration — be honest)
-
-If rollback requires anything beyond `git revert`, list the steps in order.>
-
-## Out of Scope
-
-- <thing this PR explicitly does not change>
+<!-- 有意延后处理的部分、已知限制、希望 reviewer 重点看的地方 -->

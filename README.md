@@ -205,7 +205,7 @@ models/                          # 与仓库根同级
     └── mmproj-model-f16.gguf
 ```
 
-下载来源：[`openbmb/MiniCPM-OCR-1.0-gguf`](https://huggingface.co/openbmb/MiniCPM-OCR-1.0-gguf)、[`openbmb/MiniCPM-OCR-Jev-gguf`](https://huggingface.co/openbmb/MiniCPM-OCR-Jev-gguf)。权重位于仓库之外，不在版本控制内；`.gitignore` 另有 `models/` 与 `*.gguf` 兜底。
+下载来源：[`openbmb/MiniCPM-OCR-1.0-gguf`](https://huggingface.co/openbmb/MiniCPM-OCR-1.0-gguf)、[`openbmb/MiniCPM-OCR-Jev-gguf`](https://huggingface.co/openbmb/MiniCPM-OCR-Jev-gguf)。权重位于仓库之外，不在版本控制内；`.gitignore` 另以 `*.gguf` 与仓库根的 `/models/` 兜底，防止误提交。
 
 ### 启动引擎
 
@@ -271,7 +271,8 @@ Invoice-Manager/                           # 仓库根（以下路径均相对�
 │   ├── start_jev_local.sh                 # Jev 判卷服务
 │   ├── eval_ablation.py                   # 消融评测
 │   └── paddle_ocr_worker.py               # PaddleOCR 子进程 worker
-└── models/                                # 本地 GGUF 权重（gitignore）
+│
+└── ../models/                             # 本地 GGUF 权重，与仓库根同级，不在版本控制内
 ```
 
 ---
