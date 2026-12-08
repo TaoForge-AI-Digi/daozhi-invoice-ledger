@@ -1,0 +1,95 @@
+from pathlib import Path
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from slowapi.errors import RateLimitExceeded
+
+from app.config import get_settings
+from app.routers import health, invoices, reimbursement_sets, settings as settings_router, tasks
+from app.rate_limit import limiter
+
+settings = get_settings()
+
+app = FastAPI(
+    title="道至 · 票据台账 API",
+    description="票据上传、识别、判卷、任务交付与台账导出",
+    version="1.0.0",
+)
+
+# Add rate limiter to app state
+app.state.limiter = limiter
+
+# Custom rate limit exceeded handler with Chinese message
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    return JSONResponse(
+        status_code=429,
+        content={"detail": f"请求过于频繁，请稍后再试。限制: {exc.detail}"}
+    )
+
+# CORS configuration
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:15173",
+        "http://localhost:15173",
+        "http://127.0.0.1:3000",
+        "http://localhost:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Include routers
+app.include_router(health.router, prefix="/api", tags=["Health"])
+app.include_router(invoices.router, prefix="/api/invoices", tags=["Invoices"])
+app.include_router(tasks.router, prefix="/api/tasks", tags=["Tasks"])
+app.include_router(
+    reimbursement_sets.router,
+    prefix="/api/reimbursement-sets",
+    tags=["Reimbursement Sets"],
+)
+app.include_router(settings_router.router, prefix="/api/settings", tags=["Settings"])
+
+
+@app.on_event("startup")
+async def startup():
+    from app.database import init_db
+    await init_db()
+
+
+def mount_spa(target_app: FastAPI, static_dir: Path) -> None:
+    """Mount built SPA static assets and catch-all fallback on target_app."""
+    resolved_static_dir = static_dir.resolve()
+    assets_dir = resolved_static_dir / "assets"
+    if assets_dir.is_dir():
+        target_app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    @target_app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa(full_path: str):
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not Found")
+        if full_path:
+            try:
+                candidate = (resolved_static_dir / full_path).resolve()
+                is_safe_file = (
+                    resolved_static_dir in candidate.parents
+                    and candidate.is_file()
+                )
+            except (ValueError, OSError):
+                raise HTTPException(status_code=404, detail="Not Found")
+            if is_safe_file:
+                return FileResponse(candidate)
+        return FileResponse(resolved_static_dir / "index.html")
+
+
+STATIC_DIR = (Path(__file__).resolve().parent.parent / "static").resolve()
+
+if STATIC_DIR.is_dir():
+    mount_spa(app, STATIC_DIR)
+else:
+    @app.get("/")
+    async def root():
+        return {"message": "道至 · 票据台账 API", "version": "1.0.0"}

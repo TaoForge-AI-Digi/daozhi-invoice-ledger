@@ -1,0 +1,23 @@
+# Normalize line endings so the repo works on Windows, macOS and Linux alike.
+* text=auto eol=lf
+
+# Windows batch files must keep CRLF — cmd.exe mis-parses LF-only scripts,
+# especially around labels and multi-line blocks.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Shell scripts must stay LF — a CRLF shebang fails on Linux/macOS with
+# "bad interpreter: /usr/bin/env bash^M".
+*.sh text eol=lf
+
+# Binary assets: never attempt text conversion.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.gguf binary
+*.db binary
+*.woff binary
+*.woff2 binary

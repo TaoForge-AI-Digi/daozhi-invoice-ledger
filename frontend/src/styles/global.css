@@ -1,0 +1,184 @@
+/* =====================================================================
+   道至 · 票据台账 — global base
+   Single light theme; cool slate canvas; 4px radius; hairline dividers.
+===================================================================== */
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+#root {
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-sans);
+  font-weight: 750;
+  line-height: 1.25;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: 20px;
+}
+
+a {
+  color: var(--brand-seal-text);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+a:hover {
+  color: var(--brand-seal-hover);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--border-highlight);
+  outline-offset: 2px;
+}
+
+/* Tabular financial figures & monospace identifiers */
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* ---- Scrollbars: 8px thumb, slate, as in 道至 ---------------------- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #dbe3ee;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #c3cfe0;
+}
+
+::selection {
+  background: var(--brand-seal-soft);
+  color: var(--brand-seal-text);
+}
+
+/* ---- Shared primitives -------------------------------------------- */
+
+/* Panel: white surface, hairline border, 4px radius, soft drop */
+.dz-panel {
+  padding: 13px 14px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-base);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+/* Small caps group label used in rail and forms */
+.dz-eyebrow {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Flat tonal chip, replaces both antd Tag and 道至 .business-tag */
+.dz-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-base);
+  background: var(--status-neutral-bg);
+  color: var(--status-neutral-text);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.dz-chip[data-tone='info'] {
+  background: var(--status-info-bg);
+  color: var(--status-info-text);
+}
+
+.dz-chip[data-tone='success'] {
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+}
+
+.dz-chip[data-tone='warn'] {
+  background: var(--status-warn-bg);
+  color: var(--status-warn-text);
+}
+
+.dz-chip[data-tone='danger'] {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+}
+
+.dz-chip[data-tone='violet'] {
+  background: var(--brand-seal-soft);
+  color: var(--brand-seal-text);
+}
+
+/* Resizable table columns */
+.react-resizable {
+  position: relative;
+  background-clip: padding-box;
+}
+
+.react-resizable-handle {
+  position: absolute;
+  right: -5px;
+  bottom: 0;
+  z-index: 1;
+  width: 10px;
+  height: 100%;
+  cursor: col-resize;
+}
+
+.react-resizable-handle:hover {
+  background-color: var(--brand-seal-glow);
+}

@@ -1,0 +1,191 @@
+/* =====================================================================
+   道至 · 票据台账 DESIGN TOKENS
+   Visual language inherited from 道至 报价管理系统（dz-quotation-v2）:
+   flat surfaces, 4px radius, deep navy rail, precise 1px hairlines,
+   cool slate canvas, single brand accent.
+
+   Brand accent is 道至 purple (#6368F2) sampled from the company mark;
+   switch --brand-seal to #2563EB if a literal match with the quotation
+   system is required — every surface follows this one token.
+
+   Legacy token names (--brand-seal, --bg-canvas, ...) are preserved on
+   purpose: page-level CSS modules built on the previous palette keep
+   working without a mechanical rename.
+===================================================================== */
+
+:root,
+[data-theme="light"] {
+  /* ---- Surfaces ---------------------------------------------------- */
+  --bg-canvas: #f5f7fb;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-sidebar: #0c1626;
+  --bg-subtle: #f1f5f9;
+  --bg-hover: #f8fafc;
+  --bg-preview: #eef2f7;
+  --bg-table-head: #f8fafc;
+  --bg-code: #f1f5f9;
+  --bg-rail-hover: #152538;
+  --bg-rail-active: #1a2d46;
+
+  /* ---- Hairlines --------------------------------------------------- */
+  --border-default: #e5eaf2;
+  --border-subtle: #eef2f8;
+  --border-strong: #d8e0ea;
+  --border-highlight: #c7d7f5;
+  --border-rail: #16263c;
+
+  /* ---- Type -------------------------------------------------------- */
+  --text-primary: #0f172a;
+  --text-secondary: #33475f;
+  --text-muted: #64748b;
+  --text-muted-on-subtle: #5b6b82;
+  --text-rail: #b9c8dc;
+  --text-rail-dim: #7f93ad;
+  --text-rail-label: #5c7089;
+
+  /* ---- Primary action (= brand) ------------------------------------ */
+  --action-primary: #6368f2;
+  --action-primary-hover: #4f54e8;
+  --action-primary-text: #ffffff;
+
+  /* Brand accent: 道至 purple, sampled from logo.png */
+  --brand-seal: #6368f2;
+  --brand-seal-hover: #4f54e8;
+  --brand-seal-soft: #eef0ff;
+  --brand-seal-text: #4f54e8;
+  --brand-seal-border: #c9cbf8;
+  --brand-seal-glow: rgba(99, 104, 242, 0.16);
+  --brand-ink: #231815;
+
+  /* ---- Semantic status (道至 tone chips) --------------------------- */
+  --status-success-bg: #eaf7ee;
+  --status-success-text: #166534;
+  --status-success-dot: #16a34a;
+  --status-success-border: #bfe6cd;
+
+  --status-warn-bg: #fff6e6;
+  --status-warn-text: #92400e;
+  --status-warn-dot: #d97706;
+  --status-warn-border: #f0d9ae;
+
+  --status-danger-bg: #fdeeee;
+  --status-danger-text: #b91c1c;
+  --status-danger-dot: #dc2626;
+  --status-danger-border: #f3d4d4;
+
+  --status-info-bg: #eef4ff;
+  --status-info-text: #1d4ed8;
+  --status-info-dot: #6368f2;
+  --status-info-border: #c7dbff;
+
+  --status-neutral-bg: #f1f5f9;
+  --status-neutral-text: #475569;
+  --status-neutral-dot: #94a3b8;
+
+  /* ---- Category palette -------------------------------------------- */
+  --cat-cloud: #334155;
+  --cat-hotel: #6368f2;
+  --cat-travel: #b45309;
+  --cat-dining: #4d7c5b;
+  --cat-office: #64748b;
+
+  /* ---- Elevation --------------------------------------------------- */
+  --shadow-card: 0 8px 24px rgb(15 23 42 / 6%);
+  --shadow-lift: 0 10px 28px rgb(15 23 42 / 10%);
+  --shadow-modal: 0 24px 60px rgb(15 23 42 / 18%);
+  --shadow-pop: 0 8px 22px rgb(15 23 42 / 10%);
+  --grid-dot: rgba(15, 23, 42, 0.055);
+  --backdrop: rgba(15, 23, 42, 0.45);
+
+  /* ---- Backward-compatible semantic aliases ------------------------ */
+  --background: var(--bg-surface);
+  --surface: var(--bg-subtle);
+  --foreground: var(--text-primary);
+  --black-primary: var(--text-primary);
+  --muted-foreground: var(--text-muted);
+  --border: var(--border-default);
+  --gray-400: var(--border-strong);
+  --red-primary: var(--status-danger-dot);
+  --success: var(--status-success-dot);
+  --success-dark: var(--status-success-text);
+  --warning: var(--status-warn-dot);
+  --warning-dark: var(--status-warn-text);
+  --error: var(--status-danger-dot);
+  --error-dark: var(--status-danger-text);
+  --info: var(--status-info-dot);
+  --info-dark: var(--status-info-text);
+}
+
+/* Single light theme only — the former darkroom palette is retired. */
+
+:root {
+  --font-sans: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB',
+    'HarmonyOS Sans SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', sans-serif;
+  --font-mono: 'Cascadia Code', 'SF Mono', 'JetBrains Mono', 'Menlo', Consolas,
+    ui-monospace, monospace;
+  --font-primary: var(--font-sans);
+  --font-secondary: var(--font-sans);
+
+  /* Font sizes — 14px body / 13px data / 11.5px table head, as in 道至 */
+  --font-size-micro: 11px;
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-base: 14px;
+  --font-size-md: 15px;
+  --font-size-lg: 17px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 23px;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.55;
+
+  /* Spacing */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-base: 16px;
+  --spacing-lg: 20px;
+  --spacing-xl: 24px;
+  --spacing-2xl: 32px;
+
+  /* Layout — 232px rail / 50px topbar / 34px tabs / 20px gutters */
+  --sidebar-width: 232px;
+  --sidebar-collapsed-width: 64px;
+  --topbar-height: 50px;
+  --tabbar-height: 34px;
+  --content-padding-x: 20px;
+  --content-padding-y: 12px;
+
+  /* Radii — 道至 keeps everything at 4px */
+  --radius-sm: 2px;
+  --radius-base: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-sm: var(--shadow-card);
+  --shadow-base: var(--shadow-card);
+  --shadow-md: var(--shadow-lift);
+  --shadow-lg: var(--shadow-modal);
+
+  /* Motion */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 140ms ease;
+  --transition-base: 180ms ease;
+
+  /* Z-Index */
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-fixed: 300;
+  --z-modal-backdrop: 900;
+  --z-modal: 1000;
+}

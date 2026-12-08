@@ -1,0 +1,26 @@
+# PaddleOCR 3.x 专用环境（原生模式）
+#
+# 用途：主后端 .venv（Python 3.13）不安装 Paddle；PaddleOCR 在独立环境运行，
+#      由 backend/app/services/ocr_service.py 通过
+#      `scripts/paddle_ocr_worker.py` 子进程调用。
+#
+# 安装（推荐 Python 3.12，Paddle 3.x 对 3.13 的 wheel 覆盖尚不完整）：
+#   python3.12 -m venv .venv-ocr
+#   .venv-ocr/bin/pip install -r Invoice-Manager/backend/requirements-ocr.txt
+#
+# 说明：
+#   * 不要把这些包装进主 .venv —— paddle 会拉入自己的 numpy/opencv，
+#     与主后端的 numpy<2 / opencv-headless 冲突。
+#   * Windows CPU 上若报 `ConvertPirAttribute2RuntimeAttribute not supported`，
+#     worker 启动时已关闭 MKL-DNN（FLAGS_use_mkldnn=0 + enable_mkldnn=False），
+#     无需额外处理。
+
+paddlepaddle==3.3.1
+paddleocr==3.8.0
+paddlex==3.8.0
+
+numpy>=2.0
+opencv-contrib-python==4.10.0.84
+pillow>=10.2.0
+shapely>=2.0
+pypdfium2>=4.30.0

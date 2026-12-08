@@ -1,0 +1,327 @@
+/* =====================================================================
+   Ant Design → 道至 flat refinement
+   AntD ships rounded, shadowed, 32px+ controls. 道至 uses 4px radii,
+   flat 1px borders, 29–32px controls and muted micro-labels. These
+   rules are the only place where AntD chrome is bent to that language.
+===================================================================== */
+
+/* ================ BUTTONS ================ */
+.ant-btn {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  box-shadow: none;
+  border-radius: var(--radius-base);
+}
+
+.ant-btn-primary {
+  background-color: var(--action-primary);
+  border-color: var(--action-primary);
+  color: var(--action-primary-text);
+  box-shadow: 0 3px 10px rgb(99 104 242 / 22%);
+}
+
+.ant-btn-primary:hover:not(:disabled),
+.ant-btn-primary:focus:not(:disabled) {
+  background-color: var(--action-primary-hover);
+  border-color: var(--action-primary-hover);
+  color: var(--action-primary-text);
+}
+
+.ant-btn-default {
+  background-color: var(--bg-surface);
+  border-color: var(--border-strong);
+  color: #24344b;
+}
+
+.ant-btn-default:hover:not(:disabled) {
+  background-color: var(--bg-surface);
+  border-color: #a8c1ee;
+  color: var(--action-primary);
+}
+
+.ant-btn-text {
+  color: var(--text-secondary);
+}
+
+.ant-btn-text:hover:not(:disabled) {
+  background-color: var(--bg-subtle);
+  color: var(--action-primary);
+}
+
+.ant-btn-dangerous.ant-btn-primary {
+  box-shadow: none;
+}
+
+.ant-btn-sm {
+  border-radius: var(--radius-base);
+}
+
+/* ================ CHECKBOX / RADIO ================ */
+.ant-checkbox-inner {
+  border-radius: var(--radius-sm);
+  border-color: var(--border-strong);
+  background-color: var(--bg-surface);
+  transition: all 140ms ease;
+}
+
+.ant-checkbox-wrapper:hover .ant-checkbox-inner,
+.ant-checkbox:hover .ant-checkbox-inner {
+  border-color: var(--brand-seal);
+}
+
+.ant-checkbox-checked .ant-checkbox-inner {
+  background-color: var(--brand-seal);
+  border-color: var(--brand-seal);
+}
+
+.ant-checkbox-checked .ant-checkbox-inner::after {
+  border-color: #ffffff;
+}
+
+/* ================ TABLE ================ */
+.ant-table-wrapper .ant-table {
+  font-family: var(--font-sans);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.ant-table-wrapper .ant-table-thead > tr > th {
+  background-color: var(--bg-table-head);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.ant-table-wrapper .ant-table-thead > tr > th::before {
+  display: none;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr > td {
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr:hover > td {
+  background-color: var(--bg-hover);
+}
+
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-row-selected > td {
+  background-color: var(--brand-seal-soft);
+}
+
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-row-selected:hover > td {
+  background-color: #e6e9ff;
+}
+
+.ant-table-wrapper .ant-table-container,
+.ant-table-wrapper .ant-table-cell-fix-right,
+.ant-table-wrapper .ant-table-cell-fix-left {
+  background-color: var(--bg-surface);
+}
+
+.ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell-fix-right,
+.ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell-fix-left {
+  background-color: var(--bg-table-head);
+}
+
+.ant-table-wrapper .ant-table-placeholder .ant-table-cell {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* ================ INPUTS / SELECTS / DATEPICKER ================ */
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-input-number,
+.ant-select-selector,
+.ant-picker {
+  border-radius: var(--radius-base) !important;
+  border-color: var(--border-strong) !important;
+  background-color: var(--bg-surface);
+}
+
+.ant-input:hover,
+.ant-input-affix-wrapper:hover,
+.ant-input-number:hover,
+.ant-select-selector:hover,
+.ant-picker:hover {
+  border-color: var(--border-highlight) !important;
+}
+
+.ant-input:focus,
+.ant-input-focused,
+.ant-input-affix-wrapper-focused,
+.ant-select-focused .ant-select-selector,
+.ant-picker-focused {
+  border-color: var(--brand-seal) !important;
+  box-shadow: 0 0 0 2px var(--brand-seal-glow) !important;
+}
+
+.ant-select-dropdown,
+.ant-picker-panel-container,
+.ant-dropdown-menu,
+.ant-popover-inner {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-base);
+  box-shadow: var(--shadow-pop);
+}
+
+.ant-select-item-option-selected {
+  background-color: var(--brand-seal-soft) !important;
+  color: var(--brand-seal-text) !important;
+  font-weight: 600;
+}
+
+/* ================ MODAL / DRAWER ================ */
+.ant-modal .ant-modal-content {
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+}
+
+.ant-modal .ant-modal-header {
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-default);
+  padding-bottom: 12px;
+}
+
+.ant-modal .ant-modal-title {
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.ant-modal .ant-modal-footer {
+  border-top: 1px solid var(--border-default);
+  padding-top: 12px;
+}
+
+.ant-drawer .ant-drawer-header {
+  border-bottom: 1px solid var(--border-default);
+}
+
+/* ================ TAGS & ALERTS ================ */
+.ant-tag {
+  font-size: 12px;
+  border-radius: var(--radius-base);
+  border-color: var(--border-default);
+}
+
+.ant-alert {
+  border-radius: var(--radius-base);
+  font-size: 13px;
+}
+
+.ant-alert-success {
+  background-color: var(--status-success-bg);
+  border-color: var(--status-success-border);
+}
+
+.ant-alert-warning {
+  background-color: var(--status-warn-bg);
+  border-color: var(--status-warn-border);
+}
+
+.ant-alert-error {
+  background-color: var(--status-danger-bg);
+  border-color: var(--status-danger-border);
+}
+
+.ant-alert-info {
+  background-color: var(--status-info-bg);
+  border-color: var(--status-info-border);
+}
+
+/* ================ PAGINATION ================ */
+.ant-pagination .ant-pagination-item {
+  border-radius: var(--radius-base);
+}
+
+.ant-pagination .ant-pagination-item-active {
+  background-color: var(--action-primary);
+  border-color: var(--action-primary);
+}
+
+.ant-pagination .ant-pagination-item-active a {
+  color: var(--action-primary-text);
+}
+
+.ant-pagination .ant-pagination-item-active:hover a {
+  color: var(--action-primary-text);
+}
+
+/* ================ SEGMENTED / TABS / STEPS ================ */
+.ant-segmented {
+  border-radius: var(--radius-base);
+  background: var(--bg-subtle);
+  padding: 2px;
+}
+
+.ant-segmented .ant-segmented-item {
+  border-radius: var(--radius-base);
+  font-size: 13px;
+}
+
+.ant-segmented .ant-segmented-item-selected {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 650;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 8%);
+}
+
+.ant-tabs .ant-tabs-tab {
+  font-size: 13px;
+  padding: 8px 0;
+}
+
+.ant-tabs .ant-tabs-tab + .ant-tabs-tab {
+  margin-left: 18px;
+}
+
+.ant-tabs .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--brand-seal-text);
+  font-weight: 650;
+}
+
+.ant-tabs .ant-tabs-ink-bar {
+  background: var(--brand-seal);
+  height: 2px;
+}
+
+/* ================ MISC ================ */
+.ant-tooltip .ant-tooltip-inner {
+  border-radius: var(--radius-base);
+  font-size: 12px;
+  background-color: #111f34;
+}
+
+.ant-spin-dot-item {
+  background-color: var(--brand-seal);
+}
+
+.ant-progress .ant-progress-bg {
+  border-radius: var(--radius-base);
+}
+
+.ant-switch.ant-switch-checked {
+  background: var(--brand-seal);
+}
+
+.ant-upload-drag {
+  border-radius: var(--radius-base);
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.ant-upload-drag:hover {
+  border-color: var(--brand-seal);
+}
+
+.ant-empty-description {
+  color: var(--text-muted);
+  font-size: 13px;
+}

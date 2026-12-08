@@ -1,0 +1,246 @@
+/* =====================================================================
+   道至 rail — 232px deep-navy sidebar, hairline divider, 10px caps labels
+===================================================================== */
+
+.sidebar {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  border-right: 1px solid var(--border-rail);
+  background: var(--bg-sidebar);
+  color: var(--text-rail);
+}
+
+/* ---- Brand -------------------------------------------------------- */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 16px 12px;
+  color: inherit;
+}
+
+.brand:hover {
+  color: #fff;
+}
+
+.brandMark {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-base);
+  object-fit: contain;
+}
+
+.brandText {
+  display: block;
+  min-width: 0;
+}
+
+.brandText strong {
+  display: block;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.brandText small {
+  display: block;
+  color: var(--text-rail-dim);
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  white-space: nowrap;
+}
+
+/* ---- Navigation --------------------------------------------------- */
+.mainNav {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 2px 8px 8px;
+}
+
+.navGroup {
+  padding: 11px 10px 6px;
+  color: var(--text-rail-label);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.navLink {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  margin: 1px 0;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-base);
+  background: transparent;
+  color: var(--text-rail);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.navLink:hover {
+  background: var(--bg-rail-hover);
+  color: #eaf2ff;
+}
+
+.navLink.active {
+  border-color: #24405f;
+  background: var(--bg-rail-active);
+  color: #fff;
+  font-weight: 600;
+}
+
+.navIcon {
+  display: grid;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  place-items: center;
+  opacity: 0.9;
+}
+
+.navIcon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.navText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.navBadge {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: var(--radius-base);
+  background: var(--brand-seal);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 17px;
+}
+
+.navBadge.neutral {
+  background: #233a56;
+  color: #b9cdec;
+}
+
+/* ---- Account footer ----------------------------------------------- */
+.account {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-rail);
+}
+
+.accountAvatar {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-seal), var(--brand-seal-hover));
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.accountText {
+  flex: 1;
+  min-width: 0;
+}
+
+.accountText strong,
+.accountText small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.accountText strong {
+  color: #e6eefb;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.accountText small {
+  color: var(--text-rail-dim);
+  font-size: 10.5px;
+}
+
+.accountBtn {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-base);
+  background: transparent;
+  cursor: pointer;
+}
+
+.accountBtn:hover {
+  border-color: #24405f;
+  background: var(--bg-rail-active);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #cbd5e1;
+}
+
+.dotOk {
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgb(52 211 153 / 16%);
+}
+
+.dotIdle {
+  background: #7f93ad;
+}
+
+/* ---- Collapse to icon rail on narrow viewports (as 道至 does) ------ */
+@media (max-width: 1020px) {
+  .brand {
+    justify-content: center;
+    padding: 14px 0;
+  }
+
+  .brandText,
+  .navGroup,
+  .navText,
+  .navBadge,
+  .accountText {
+    display: none;
+  }
+
+  .navLink {
+    justify-content: center;
+    padding: 8px 0;
+  }
+
+  .account {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 3px;
+    padding: 8px 4px;
+  }
+}

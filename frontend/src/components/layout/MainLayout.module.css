@@ -1,0 +1,182 @@
+/* =====================================================================
+   道至 workspace shell — 232px rail | 50px topbar | 34px tab strip
+===================================================================== */
+
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-canvas);
+}
+
+.workspace {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+/* ---- Topbar ------------------------------------------------------- */
+.topbar {
+  display: flex;
+  height: var(--topbar-height);
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border-default);
+  background: var(--bg-surface);
+}
+
+.topbarLabel {
+  padding: 1px 6px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-base);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.statusline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+}
+
+.statusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 9px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-base);
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #cbd5e1;
+}
+
+.dotOk {
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgb(22 163 74 / 12%);
+}
+
+.topbarHelp {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-base);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.topbarHelp:hover {
+  border-color: var(--border-highlight);
+  color: var(--brand-seal);
+}
+
+/* ---- Workspace tabs ----------------------------------------------- */
+.tabbar {
+  display: flex;
+  height: var(--tabbar-height);
+  flex: none;
+  align-items: flex-end;
+  gap: 2px;
+  overflow: auto;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border-default);
+  background: var(--bg-surface);
+}
+
+.tab {
+  display: flex;
+  height: 27px;
+  flex: none;
+  align-items: center;
+  border: 1px solid var(--border-default);
+  border-bottom: 0;
+  border-radius: var(--radius-base) var(--radius-base) 0 0;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.tabActive {
+  border-color: var(--border-highlight);
+  background: var(--bg-surface);
+  color: var(--brand-seal-text);
+  box-shadow: inset 0 -2px var(--brand-seal);
+  font-weight: 650;
+}
+
+.tabLabel {
+  padding: 2px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tabClose {
+  margin-right: 6px;
+  margin-left: -5px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tabClose:hover {
+  color: var(--status-danger-text);
+}
+
+/* ---- Content ------------------------------------------------------ */
+.content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--content-padding-y) var(--content-padding-x) 8px;
+}
+
+@media (max-width: 1020px) {
+  .app {
+    grid-template-columns: var(--sidebar-collapsed-width) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    padding-inline: 12px;
+  }
+
+  .statusChip {
+    display: none;
+  }
+
+  .content {
+    padding: 10px 12px 8px;
+  }
+}

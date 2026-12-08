@@ -1,0 +1,41 @@
+# FastAPI and server
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6
+
+# Database — 默认 SQLite（aiosqlite），零外部依赖，随项目目录落盘
+# Python 3.13 要求 SQLAlchemy >= 2.0.36（旧 2.0.25 会因 TypingOnly 导入失败）
+sqlalchemy>=2.0.36,<2.2
+aiosqlite>=0.20.0
+alembic==1.13.1
+# 可选：改用 PostgreSQL 时再安装（SQLite 部署不需要）
+# asyncpg==0.29.0
+# psycopg2-binary==2.9.9
+
+# OCR (legacy PaddleOCR 2.x — 仅 Python 3.11 及以下)
+# 原生模式（Python 3.12/3.13）不在本环境安装 Paddle：
+#   请在独立 .venv-ocr 中安装 backend/requirements-ocr.txt（PaddleOCR 3.x），
+#   主后端通过 scripts/paddle_ocr_worker.py 子进程调用，避免 numpy/opencv 版本冲突。
+numpy<2.0; python_version < "3.12"
+paddlepaddle==2.6.2; python_version < "3.12"
+paddleocr==2.7.3; python_version < "3.12"
+opencv-python-headless>=4.8.0; python_version < "3.12"
+
+# LLM (optional)
+openai>=1.50.0,<2.0
+
+# Utilities
+python-dotenv==1.0.0
+pydantic==2.5.3
+pydantic-settings==2.1.0
+Pillow==10.2.0
+pdfplumber==0.11.9
+openpyxl==3.1.2
+
+# Rate limiting
+slowapi==0.1.9
+
+# Testing
+pytest==7.4.4
+pytest-asyncio==0.23.3
+httpx==0.26.0
