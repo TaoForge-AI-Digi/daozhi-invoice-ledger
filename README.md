@@ -18,9 +18,17 @@
 
 ## 界面一览
 
-| 原件空间对照 | 上传与解析 | 报销集 |
-|---|---|---|
-| ![详情](docs/assets/detail.png) | ![上传](docs/assets/upload.png) | ![报销集](docs/assets/sets.png) |
+**上传与解析** —— 拖入即传，队列实时显示每张票当前处在哪个阶段；支持 PDF / JPG / PNG，单文件 ≤ 10MB。
+
+![上传与解析](docs/assets/upload.png)
+
+**原件空间对照** —— 左侧字段与右侧票面原件双向联动，点任一字段即高亮原件对应区域；OCR 与 AI 结果不一致处标黄，逐项裁决后留痕。
+
+![原件空间对照](docs/assets/detail.png)
+
+**报销集** —— 跨票校验（跨年、超期票据预警），一键导出 3-Sheet 报销单 Excel、合并打印 PDF 与规范命名原件 ZIP。
+
+![报销集](docs/assets/sets.png)
 
 ---
 
