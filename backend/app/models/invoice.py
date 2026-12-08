@@ -56,7 +56,6 @@ class Invoice(Base):
     reimbursable_amount = Column(Numeric(12, 2), nullable=True)  # 核定实报金额
     reimbursement_note = Column(Text, nullable=True)  # 实报核减说明
     field_bboxes = Column(JSON, nullable=True)  # 字段归一化坐标框 {field: [x0, y0, x1, y1]}
-    demo_fixture_id = Column(String(64), nullable=True, unique=True)  # 合成演示种子唯一来源标识
 
     # Local MiniCPM-OCR-Jev GGUF quality gate (0..1 consistency score)
     jev_score = Column(Numeric(5, 4), nullable=True)  # 本地 Jev 判卷分

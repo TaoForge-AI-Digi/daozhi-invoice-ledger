@@ -112,25 +112,6 @@ export const patchInvoice = async (
   return response.data;
 };
 
-// Demo seed helpers
-export const seedDemoInvoices = async (): Promise<{
-  seeded: boolean;
-  count: number;
-  invoice_ids: number[];
-  message: string;
-}> => {
-  const response = await api.post('/invoices/demo-seed');
-  return response.data;
-};
-
-export const clearDemoInvoices = async (): Promise<{
-  deleted_count: number;
-  message: string;
-}> => {
-  const response = await api.delete('/invoices/demo-seed');
-  return response.data;
-};
-
 // Batch update
 export const batchUpdateInvoices = async (
   invoiceIds: number[],

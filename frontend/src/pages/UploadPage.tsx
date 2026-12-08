@@ -7,7 +7,6 @@ import {
   listReimbursementSets,
   addItemsToReimbursementSet,
   patchInvoice,
-  seedDemoInvoices,
   extractApiErrorMessage,
 } from '../services/api';
 import type { ReimbursementSetSummary } from '../types/invoice';
@@ -57,7 +56,6 @@ export default function UploadPage() {
   const [defaultOwner, setDefaultOwner] = useState('');
   const [defaultSetId, setDefaultSetId] = useState<number | ''>('');
   const [reimbSets, setReimbSets] = useState<ReimbursementSetSummary[]>([]);
-  const [seedingDemo, setSeedingDemo] = useState(false);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -357,50 +355,6 @@ export default function UploadPage() {
     setQueue((prev) => prev.filter((it) => it.uid !== uid));
   };
 
-  const handleSeedDemo = async () => {
-    setSeedingDemo(true);
-    try {
-      const res = await seedDemoInvoices();
-      message.success(res.message);
-      window.dispatchEvent(new Event('invoice:refresh-shell'));
-      if (res.invoice_ids.length > 0) {
-        const loaded: QueueItem[] = [];
-        for (const id of res.invoice_ids) {
-          try {
-            const inv = await getInvoice(id);
-            const hasDup = Boolean(inv.duplicate_warning);
-            const unresolved = (inv.parsing_diffs || []).filter((d) => !d.resolved).length;
-            loaded.push({
-              uid: `demo_${id}`,
-              fileName: inv.file_name,
-              ext: inv.file_type === 'pdf' ? 'PDF' : 'IMG',
-              sizeText: '合成演示',
-              stage: 4,
-              state: hasDup || unresolved > 0 ? 'warn' : 'done',
-              summary: hasDup
-                ? `⚠ ${inv.duplicate_warning}`
-                : unresolved > 0
-                  ? `${inv.seller_name} · ${fmtMoney(inv.total_with_tax)} · 检测到 ${unresolved} 项双引擎差异待校对`
-                  : `${inv.seller_name} · ${fmtMoney(inv.total_with_tax)} · 双引擎校验一致`,
-              invoiceId: id,
-              duplicateWarning: inv.duplicate_warning,
-            });
-          } catch {
-            // Skip individual fetch failure
-          }
-        }
-        setQueue((prev) => {
-          const existingIds = new Set(prev.map((x) => x.invoiceId).filter(Boolean));
-          return [...loaded.filter((x) => !existingIds.has(x.invoiceId)), ...prev];
-        });
-      }
-    } catch (err) {
-      message.error(extractApiErrorMessage(err, '载入合成演示票失败'));
-    } finally {
-      setSeedingDemo(false);
-    }
-  };
-
   const handleStartContinuousProofread = () => {
     const firstPending =
       queue.find((q) => q.invoiceId && q.state === 'warn') ||
@@ -424,15 +378,6 @@ export default function UploadPage() {
           <h1 className={styles.pageTitle}>上传与解析</h1>
         </div>
         <div className={styles.headerActions}>
-          <button
-            type="button"
-            className={styles.btn}
-            onClick={() => void handleSeedDemo()}
-            disabled={seedingDemo}
-            data-testid="upload-demo-seed-btn"
-          >
-            {seedingDemo ? '载入中...' : '载入 5 张合成演示票'}
-          </button>
           <button
             type="button"
             className={`${styles.btn} ${styles.btnPrimary}`}

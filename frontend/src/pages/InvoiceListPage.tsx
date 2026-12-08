@@ -21,7 +21,6 @@ import {
   createReimbursementSet,
   addItemsToReimbursementSet,
   uploadInvoices,
-  seedDemoInvoices,
   extractApiErrorMessage,
 } from '../services/api';
 import type {
@@ -109,7 +108,6 @@ export default function InvoiceListPage() {
   const [dragActive, setDragActive] = useState(false);
   const dragDepthRef = useRef(0);
   const requestSeqRef = useRef(0);
-  const [seedingDemo, setSeedingDemo] = useState(false);
 
   // Batch reimbursement set modals
   const [createSetModalOpen, setCreateSetModalOpen] = useState(false);
@@ -353,20 +351,6 @@ export default function InvoiceListPage() {
       message.error(extractApiErrorMessage(error, '加入报销集失败'));
     } finally {
       setSubmittingSet(false);
-    }
-  };
-
-  // One-click demo seed for empty workbench
-  const handleSeedDemo = async () => {
-    setSeedingDemo(true);
-    try {
-      const res = await seedDemoInvoices();
-      message.success(res.message);
-      await fetchWorkbench();
-    } catch (error) {
-      message.error(extractApiErrorMessage(error, '载入演示发票失败'));
-    } finally {
-      setSeedingDemo(false);
     }
   };
 
@@ -717,15 +701,6 @@ export default function InvoiceListPage() {
               onClick={() => navigate('/upload')}
             >
               + 上传第一张发票
-            </button>
-            <button
-              type="button"
-              className={styles.btn}
-              onClick={() => void handleSeedDemo()}
-              disabled={seedingDemo}
-              data-testid="seed-demo-btn"
-            >
-              {seedingDemo ? '正在生成演示数据...' : '一键载入 5 张合成演示发票'}
             </button>
           </div>
         </div>
