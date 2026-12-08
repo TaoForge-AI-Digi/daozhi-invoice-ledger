@@ -112,7 +112,6 @@ export default function InvoiceDetailPage() {
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
   const [paperInvert, setPaperInvert] = useState(false);
-  const [stampDropping, setStampDropping] = useState(false);
   // Preview geometry: the page box must adopt the file's own aspect ratio,
   // otherwise <img object-fit: contain> letterboxes the content while the
   // hotspot layer still spans the full box — which shifts every highlight.
@@ -185,7 +184,6 @@ export default function InvoiceDetailPage() {
     setZoom(1);
     setRotation(0);
     setActiveZone(null);
-    setStampDropping(false);
     setPreviewNatural(null);
     setFitBox(null);
     setEditingAmountField(null);
@@ -382,13 +380,6 @@ export default function InvoiceDetailPage() {
     [invoice]
   );
 
-  const triggerStampAnimation = () => {
-    setStampDropping(false);
-    window.requestAnimationFrame(() => {
-      setStampDropping(true);
-    });
-  };
-
   const handleResolveOneDiff = async (
     diffId: number,
     source: 'ocr' | 'llm' | 'custom',
@@ -410,7 +401,6 @@ export default function InvoiceDetailPage() {
       );
       if (activeInvoiceIdRef.current !== targetId) return;
       if (res.all_resolved) {
-        triggerStampAnimation();
         message.success('差异全部裁决完成 · 双引擎已核验');
       } else {
         const label = source === 'custom' ? '手动输入' : source.toUpperCase();
@@ -438,7 +428,6 @@ export default function InvoiceDetailPage() {
         await resolveDiff(targetId, d.id, d.llm_value ? 'llm' : 'ocr');
       }
       if (activeInvoiceIdRef.current !== targetId) return;
-      triggerStampAnimation();
       message.success('已全部采纳 AI 视觉校对结果 · 核验完成');
       await fetchInvoice();
       window.dispatchEvent(new Event('invoice:refresh-shell'));
@@ -483,7 +472,6 @@ export default function InvoiceDetailPage() {
 
       await confirmInvoice(targetId);
       if (activeInvoiceIdRef.current !== targetId) return;
-      triggerStampAnimation();
       message.success('已核验确认');
       await fetchInvoice();
       window.dispatchEvent(new Event('invoice:refresh-shell'));
@@ -674,10 +662,6 @@ export default function InvoiceDetailPage() {
 
   const statusPill = getStatusPillInfo(invoice);
   const unresolvedDiffs = (invoice.parsing_diffs || []).filter((d) => !d.resolved);
-  const isVerified =
-    invoice.status === InvoiceStatus.CONFIRMED ||
-    invoice.status === InvoiceStatus.REIMBURSED ||
-    invoice.status === InvoiceStatus.NOT_REIMBURSED;
   const isPendingReview =
     invoice.status === InvoiceStatus.UPLOADED ||
     invoice.status === InvoiceStatus.PROCESSING ||
@@ -1361,18 +1345,6 @@ export default function InvoiceDetailPage() {
                 transform: `scale(${zoom}) rotate(${rotation}deg)`,
               }}
             >
-              {/* Verified Seal Stamp Drop Overlay */}
-              {isVerified && (
-                <div
-                  className={`${styles.verifiedStamp} ${
-                    stampDropping ? styles.stampDropping : ''
-                  }`}
-                  data-testid="verified-seal-stamp"
-                >
-                  双引擎已核验
-                </div>
-              )}
-
               {/* 原件预览：服务端渲染为图片，不依赖浏览器内置 PDF 插件 */}
               <img
                 key={previewUrl}
