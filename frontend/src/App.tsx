@@ -6,7 +6,6 @@ import InvoiceDetailPage from './pages/InvoiceDetailPage';
 import ReimbursementSetsPage from './pages/ReimbursementSetsPage';
 import TasksPage from './pages/TasksPage';
 import LLMConfigModal from './components/LLMConfigModal';
-import CommandPalette from './components/CommandPalette';
 import { MainLayout } from './components/layout';
 import {
   getLLMStatus,
@@ -22,7 +21,6 @@ function InvoiceDetailRoute() {
 
 function AppContent() {
   const [llmConfigOpen, setLlmConfigOpen] = useState(false);
-  const [cmdPaletteOpen, setCmdPaletteOpen] = useState(false);
   const [llmStatus, setLlmStatus] = useState<LLMStatusResponse | null>(null);
   const [pendingAlertCount, setPendingAlertCount] = useState(0);
   const [reimbursementSetCount, setReimbursementSetCount] = useState(0);
@@ -48,28 +46,17 @@ function AppContent() {
     void refreshShellState();
   }, [refreshShellState]);
 
-  // Global Cmd+K / Ctrl+K listener + custom events from pages
+  // Shell-wide custom events from pages
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setCmdPaletteOpen((prev) => !prev);
-      }
-    };
-    const handleOpenCmd = () => setCmdPaletteOpen(true);
     const handleOpenSettings = () => setLlmConfigOpen(true);
     const handleRefreshCounts = () => {
       void refreshShellState();
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('invoice:open-cmd', handleOpenCmd);
     window.addEventListener('invoice:open-settings', handleOpenSettings);
     window.addEventListener('invoice:refresh-shell', handleRefreshCounts);
 
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('invoice:open-cmd', handleOpenCmd);
       window.removeEventListener('invoice:open-settings', handleOpenSettings);
       window.removeEventListener('invoice:refresh-shell', handleRefreshCounts);
     };
@@ -98,13 +85,6 @@ function AppContent() {
         open={llmConfigOpen}
         onClose={() => setLlmConfigOpen(false)}
         onConfigured={handleLLMConfigured}
-      />
-
-      <CommandPalette
-        open={cmdPaletteOpen}
-        onClose={() => setCmdPaletteOpen(false)}
-        onOpenSettings={() => setLlmConfigOpen(true)}
-        reimbursementSetCount={reimbursementSetCount}
       />
     </MainLayout>
   );

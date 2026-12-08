@@ -102,7 +102,6 @@ export default function InvoiceListPage() {
   const [searchValue, setSearchValue] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [ownerFilter, setOwnerFilter] = useState('');
-  const [multiEntityMode, setMultiEntityMode] = useState(false);
   const [highlightCategory, setHighlightCategory] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
@@ -120,7 +119,7 @@ export default function InvoiceListPage() {
   const [submittingSet, setSubmittingSet] = useState(false);
   const [createSetForm] = Form.useForm();
 
-  // Sync ?tab= from CommandPalette navigation
+  // Sync ?tab= from the URL
   useEffect(() => {
     const t = searchParams.get('tab');
     if (t === 'pending' || t === 'duplicate' || t === 'confirmed' || t === 'reimbursed') {
@@ -435,13 +434,6 @@ export default function InvoiceListPage() {
     },
   ];
 
-  const primaryBuyer = stats?.buyers?.[0];
-  const entityPillText = multiEntityMode
-    ? '主体：全部公司抬头'
-    : primaryBuyer
-      ? `主体：${primaryBuyer.length > 14 ? primaryBuyer.slice(0, 14) + '…' : primaryBuyer}`
-      : '主体：默认单主体';
-
   const gCounts = stats?.global_counts || {};
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const displayStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
@@ -476,34 +468,9 @@ export default function InvoiceListPage() {
       <header className={styles.pageHeader}>
         <div className={styles.headerLeftCluster}>
           <h1 className={styles.pageTitle}>台账工作台</h1>
-          <button
-            type="button"
-            className={`${styles.entityPill} ${multiEntityMode ? styles.entityPillMulti : ''}`}
-            onClick={() => setMultiEntityMode((prev) => !prev)}
-            title="点击切换单主体简洁视图（隐藏重复购方列）/ 多主体抬头列视图"
-            data-testid="entity-switcher-pill"
-          >
-            <span>{entityPillText}</span>
-            <span className={styles.entityTag}>{multiEntityMode ? '多主体列' : '单主体'}</span>
-          </button>
         </div>
 
         <div className={styles.headerActions}>
-          <button
-            type="button"
-            className={styles.cmdTrigger}
-            onClick={() => window.dispatchEvent(new Event('invoice:open-cmd'))}
-            title="打开快捷命令面板 (⌘K)"
-            data-testid="cmd-trigger-btn"
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <span>快捷命令</span>
-            <span className={styles.kbd}>⌘K</span>
-          </button>
-
           <Dropdown menu={{ items: exportMenuItems }} trigger={['click']} placement="bottomRight">
             <button type="button" className={styles.btn} data-testid="export-dropdown-btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -764,7 +731,7 @@ export default function InvoiceListPage() {
         </div>
       ) : (
         <div
-          className={`${styles.tableCard} ${multiEntityMode ? styles.multiEntity : ''}`}
+          className={styles.tableCard}
           data-testid="ledger-table-card"
         >
           <Spin spinning={loading}>
@@ -773,7 +740,6 @@ export default function InvoiceListPage() {
                 <col style={{ width: 38 }} />
                 <col style={{ width: 228 }} />
                 <col style={{ width: 'auto' }} />
-                {multiEntityMode && <col style={{ width: 158 }} />}
                 <col style={{ width: 146 }} />
                 <col style={{ width: 178 }} />
                 <col style={{ width: 74 }} />
@@ -792,7 +758,6 @@ export default function InvoiceListPage() {
                   </th>
                   <th>完整 20 位发票号码 / 日期</th>
                   <th>销售方 / 货物或服务摘要</th>
-                  {multiEntityMode && <th data-testid="col-buyer-header">购买方抬头</th>}
                   <th className={styles.numCol}>价税合计 / 实报</th>
                   <th>状态与报销集</th>
                   <th>归属人</th>
@@ -802,7 +767,7 @@ export default function InvoiceListPage() {
               <tbody>
                 {invoices.length === 0 ? (
                   <tr>
-                    <td colSpan={multiEntityMode ? 8 : 7} className={styles.emptyTableRow}>
+                    <td colSpan={7} className={styles.emptyTableRow}>
                       未找到匹配的发票记录，可调整筛选条件或点击「重置」
                     </td>
                   </tr>
@@ -861,14 +826,6 @@ export default function InvoiceListPage() {
                             {inv.item_name || '暂无项目摘要'}
                           </div>
                         </td>
-                        {multiEntityMode && (
-                          <td>
-                            <div className={styles.cellMain} title={inv.buyer_name || ''}>
-                              {inv.buyer_name || '-'}
-                            </div>
-                            <div className={`mono ${styles.cellSub}`}>{inv.buyer_tax_id || '-'}</div>
-                          </td>
-                        )}
                         <td className={styles.numCol}>
                           {wtParts ? (
                             <div className={`tabular ${styles.amountMain}`}>
