@@ -223,6 +223,7 @@ class LLMStatusResponse(BaseModel):
     """Response for LLM status check."""
 
     is_configured: bool
+    online_model_enabled: bool = False
     active_provider: Optional[str] = None
     default_provider: str = "modelbest"
     active_provider_display: Optional[str] = None
@@ -250,6 +251,12 @@ class LLMConfigResponse(BaseModel):
     success: bool
     message: str
     provider: Optional[str] = None
+
+
+class OnlineModelToggleRequest(BaseModel):
+    """Switch the online model in or out of the dual-engine cross-check."""
+
+    enabled: bool
 
 
 # Display names derived from single static preset table
@@ -293,6 +300,7 @@ async def get_llm_status():
 
     return LLMStatusResponse(
         is_configured=is_configured,
+        online_model_enabled=is_configured,
         active_provider=active_provider if is_configured else None,
         default_provider=settings.default_llm_provider,
         active_provider_display=(
@@ -405,6 +413,62 @@ async def disable_llm(
         success=True,
         message="已切换为纯本地 OCR 离线模式",
         provider="ocr_only",
+    )
+
+
+@router.post("/llm/online-model", response_model=LLMConfigResponse)
+async def toggle_online_model(
+    request: OnlineModelToggleRequest,
+    x_llm_config_token: Optional[str] = Header(default=None, alias="X-LLM-Config-Token"),
+    authorization: Optional[str] = Header(default=None),
+):
+    """Single switch: is the online model part of the dual-engine cross-check?
+
+    Only ``LLM_PROVIDER`` is rewritten. Saved API keys stay untouched, so the
+    switch is reversible in both directions without re-entering a key.
+    """
+    _require_llm_config_token(
+        app_config.get_settings().llm_config_token,
+        x_llm_config_token,
+        authorization,
+    )
+
+    if not request.enabled:
+        env_updates = {"LLM_PROVIDER": "ocr_only"}
+        for key, value in env_updates.items():
+            os.environ[key] = value
+        _update_env_file(env_updates)
+        app_config.clear_settings_cache()
+        reset_llm_service()
+        return LLMConfigResponse(
+            success=True,
+            message="在线模型已关闭：仅本地 OCR 识别，字段不再做双引擎交叉校验",
+            provider="ocr_only",
+        )
+
+    current = app_config.get_settings()
+    candidates = [preset.id for preset in PROVIDER_PRESETS if current.is_provider_configured(preset.id)]
+    if not candidates:
+        raise HTTPException(
+            status_code=400,
+            detail="尚未保存任何 API 密钥，无法开启在线模型；请先在通道卡片中填写并保存密钥",
+        )
+
+    target = candidates[0]
+    env_updates = {"LLM_PROVIDER": target}
+    for key, value in env_updates.items():
+        os.environ[key] = value
+    _update_env_file(env_updates)
+    app_config.clear_settings_cache()
+    reset_llm_service()
+
+    if not app_config.get_settings().is_llm_configured():
+        raise HTTPException(status_code=500, detail="开启失败：已保存的密钥不可用，请重新配置")
+
+    return LLMConfigResponse(
+        success=True,
+        message=f"在线模型已开启：{PROVIDER_DISPLAY_NAMES.get(target, target)} 参与双引擎交叉校验",
+        provider=target,
     )
 
 
@@ -632,6 +696,11 @@ async def get_available_models(
 
 class LocalEnginesResponse(BaseModel):
     paddleocr_installed: bool
+    # ``paddleocr_installed`` only reflects the main venv. The engine is still
+    # usable through the isolated ``.venv-ocr`` subprocess, so ``ready`` is the
+    # field UIs should switch their badge on.
+    paddleocr_ready: bool = False
+    paddleocr_source: str = "none"
     paddleocr_note: str
     jev: dict[str, Any]
     minicpm_ocr: dict[str, Any]
@@ -684,17 +753,25 @@ async def get_local_engines():
     installed = paddleocr_installed()
     sdk = sdk_environment()
     if installed:
+        source = "main"
         note = "PaddleOCR 已在主环境安装，扫描件走本地识别（兼容 2.x/3.x API）"
     elif sdk["ready"]:
-        note = "主环境未装 PaddleOCR；独立 .venv-ocr（Paddle 3.x）已就绪，扫描件会自动通过子进程调用"
-    else:
+        source = "subprocess"
         note = (
-            "主环境未装 PaddleOCR（旧版 2.6.2 在 Python 3.13 无 wheel）。"
+            "主环境未装 PaddleOCR，但独立 .venv-ocr（Paddle 3.x）已就绪，"
+            "扫描件会自动通过子进程调用，本地文字识别可用（每页首次加载约 30-45 秒）"
+        )
+    else:
+        source = "none"
+        note = (
+            "主环境与独立 .venv-ocr 均未就绪。"
             "数电 PDF 文字层仍可用；图片/扫描件请启用 MiniCPM-OCR 1.0，"
             "或运行 scripts/setup_minicpm_ocr_sdk.sh 升级到 Paddle 3.x 独立环境"
         )
     return LocalEnginesResponse(
         paddleocr_installed=installed,
+        paddleocr_ready=bool(installed or sdk["ready"]),
+        paddleocr_source=source,
         paddleocr_note=note,
         jev=get_jev_service().health(),
         minicpm_ocr=get_minicpm_ocr_service().health(),

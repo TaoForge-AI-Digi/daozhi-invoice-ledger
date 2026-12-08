@@ -241,6 +241,8 @@ export interface LLMProviderInfo {
 
 export interface LLMStatusResponse {
   is_configured: boolean;
+  /** Dual-engine switch: whether the online model takes part in recognition. */
+  online_model_enabled?: boolean;
   active_provider: string | null;
   default_provider?: string;
   active_provider_display: string | null;
@@ -336,7 +338,12 @@ export interface MiniCpmOcrStatus {
 }
 
 export interface LocalEnginesResponse {
+  /** PaddleOCR importable in the main venv (not the whole story on its own). */
   paddleocr_installed: boolean;
+  /** PaddleOCR usable at all — main venv or the isolated .venv-ocr subprocess. */
+  paddleocr_ready?: boolean;
+  /** "main" | "subprocess" | "none" */
+  paddleocr_source?: string;
   paddleocr_note: string;
   jev: JevStatus;
   minicpm_ocr: MiniCpmOcrStatus;

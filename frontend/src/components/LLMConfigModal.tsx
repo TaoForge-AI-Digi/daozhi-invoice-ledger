@@ -10,6 +10,7 @@ import {
   testJev,
   configureMiniCpmOcr,
   testMiniCpmOcr,
+  toggleOnlineModel,
 } from '../services/api';
 import type {
   LLMStatusResponse,
@@ -85,6 +86,7 @@ export default function LLMConfigModal({
     sdk_device: 'cpu',
   });
   const [ocr1Busy, setOcr1Busy] = useState<'idle' | 'testing' | 'saving'>('idle');
+  const [onlineBusy, setOnlineBusy] = useState(false);
   const [ocr1Feedback, setOcr1Feedback] = useState<{
     state: 'idle' | 'success' | 'error';
     message: string;
@@ -297,6 +299,24 @@ export default function LLMConfigModal({
     }
   };
 
+  const handleOnlineModelToggle = async (enabled: boolean) => {
+    setOnlineBusy(true);
+    try {
+      const res = await toggleOnlineModel(enabled, configToken.trim() || undefined);
+      message.success(res.message);
+      const fresh = await getLLMStatus();
+      setStatus(fresh);
+      // Keep the provider cards in sync so a later "保存并启用" cannot silently
+      // undo the switch by re-posting the stale selection.
+      applyProviderSelection(enabled ? fresh.active_provider || OFFLINE_ID : OFFLINE_ID, fresh);
+      await onConfigured?.();
+    } catch (error: unknown) {
+      message.error(getErrorDetail(error, enabled ? '开启在线模型失败' : '关闭在线模型失败'));
+    } finally {
+      setOnlineBusy(false);
+    }
+  };
+
   useEffect(() => {
     if (open) {
       void fetchStatus();
@@ -430,6 +450,15 @@ export default function LLMConfigModal({
   if (!open) return null;
 
   const activeProviderId = status?.is_configured ? status.active_provider : OFFLINE_ID;
+  const onlineEnabled = Boolean(status?.online_model_enabled);
+
+  // "Installed" used to mean the main venv only, which under-reports the engine:
+  // the backend can drive PaddleOCR 3.x through the isolated .venv-ocr worker.
+  const paddleOcrLabel = !localEngines?.paddleocr_ready
+    ? '未安装'
+    : localEngines.paddleocr_source === 'subprocess'
+      ? '可用 · 独立环境'
+      : '已安装';
 
   const renderProviderCard = (p: ProviderPresetInfo) => {
     const isSelected = p.id === selectedProvider;
@@ -542,6 +571,71 @@ export default function LLMConfigModal({
                 </div>
               </div>
 
+              {/* Dual-engine switch: does the online model join the cross-check? */}
+              <div>
+                <div className={styles.groupTitle}>
+                  <span>双引擎校验</span>
+                  <span className={styles.groupMeta}>
+                    {onlineEnabled
+                      ? `在线 ${status?.active_provider_display || '模型'} + 本地 OCR`
+                      : '仅本地 OCR'}
+                  </span>
+                </div>
+
+                <div className={styles.localEngineCard} data-testid="online-model-switch-card">
+                  <div className={styles.providerCardTop}>
+                    <span className={styles.providerName}>在线模型参与识别</span>
+                    <div className={styles.cardBadges}>
+                      <span
+                        className={`${styles.miniTag} ${
+                          onlineEnabled ? styles.miniTagActive : styles.miniTagFree
+                        }`}
+                      >
+                        {onlineEnabled ? '在线 + 本地' : '仅本地'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className={styles.visionRow}>
+                    <div>
+                      <div className={styles.visionLabel}>在线模型交叉校验</div>
+                      <div className={styles.visionSub}>
+                        只改写 LLM_PROVIDER，已保存的 API 密钥不会被清除，随时可以来回切
+                      </div>
+                    </div>
+                    <Switch
+                      checked={onlineEnabled}
+                      loading={onlineBusy}
+                      disabled={
+                        onlineBusy ||
+                        (!onlineEnabled && !(status?.configured_providers?.length ?? 0))
+                      }
+                      onChange={(checked) => void handleOnlineModelToggle(checked)}
+                      checkedChildren="开启"
+                      unCheckedChildren="关闭"
+                      data-testid="online-model-switch"
+                    />
+                  </div>
+
+                  <div className={styles.localEngineNote}>
+                    {onlineEnabled ? (
+                      <>
+                        开启时：本地 OCR 与在线视觉并行读同一张票，11 个字段逐项比对 —— 一致才放行，
+                        冲突留空交 Jev 仲裁或人工，OCR 漏检的字段由在线模型补上。
+                        代价是每张票一次 API 调用（PDF 需先把首页转成 300 DPI 图），
+                        整体耗时为两路里较慢的那一路。
+                      </>
+                    ) : (
+                      <>
+                        关闭时：只跑本地 OCR，识别结果直接采用，没有第二意见可对照 ——
+                        字段冲突检测为空，Jev 也就没有可仲裁的字段，只保留整页质量分。
+                        金额勾稽、大写金额校验、热区定位照常工作；零 API 调用、零外网传输。
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               {/* Local engines: PaddleOCR recognition + MiniCPM-OCR-Jev GGUF scoring */}
               <div>
                 <div className={styles.groupTitle}>
@@ -555,12 +649,13 @@ export default function LLMConfigModal({
                     <div className={styles.cardBadges}>
                       <span
                         className={`${styles.miniTag} ${
-                          localEngines?.paddleocr_installed
+                          localEngines?.paddleocr_ready
                             ? styles.miniTagActive
                             : styles.miniTagFree
                         }`}
+                        data-testid="paddleocr-status-tag"
                       >
-                        {localEngines?.paddleocr_installed ? '已安装' : '未安装'}
+                        {paddleOcrLabel}
                       </span>
                     </div>
                   </div>

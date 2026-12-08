@@ -274,6 +274,24 @@ export const disableLLM = async (configToken?: string): Promise<LLMConfigRespons
   return response.data;
 };
 
+/**
+ * Dual-engine switch: does the online model take part in recognition?
+ * Only rewrites LLM_PROVIDER, so saved keys survive both directions.
+ */
+export const toggleOnlineModel = async (
+  enabled: boolean,
+  configToken?: string
+): Promise<LLMConfigResponse> => {
+  const response = await api.post(
+    '/settings/llm/online-model',
+    { enabled },
+    {
+      headers: configToken ? { 'X-LLM-Config-Token': configToken } : undefined,
+    }
+  );
+  return response.data;
+};
+
 // Local engine APIs (PaddleOCR status + local MiniCPM-OCR-Jev GGUF quality gate)
 
 export const getLocalEngines = async (): Promise<LocalEnginesResponse> => {
