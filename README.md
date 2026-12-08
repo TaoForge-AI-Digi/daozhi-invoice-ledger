@@ -169,6 +169,94 @@ Windows PowerShell 需先分行设置 `$env:DATABASE_URL` / `$env:PYTHONPATH`，
 
 ---
 
+## 测试票据
+
+仓库根目录的 `examples/` 里有 50 张增值税发票图片（JPG，约 28 MB），文件名统一为
+`vat_00xx.jpg`，取自公开票据数据集 **03_InvoiceDatasets_FuxiJia**。
+
+- **上传试用**：在「上传解析」页整批拖进去，即可完整走一遍识别 → 判卷 → 冲突裁决 → 入账；
+- **跑评测**：`python scripts/eval_ablation.py --images examples --limit 3`（见下文「消融评测」）；
+- 均为 2017 年前后的增值税普通发票扫描件，票面保留买方/卖方名称与纳税人识别号等原始信息，
+  仅作功能验证与效果演示，请勿挪作他用。
+
+---
+
+## 让 Agent 把环境配好（复制即用）
+
+手工装环境要处理 venv、Node、llama.cpp 版本、两份 GGUF 权重、可选的 PaddleOCR 环境。
+如果你的电脑上有能执行命令的 coding agent（WorkBuddy、Claude Code、Cursor、Codex 等），
+把下面整段提示词连同**本仓库路径**一起发给它，它可以自己装完所有依赖、下完模型并自检，
+你最后只需要双击 `start.bat`。
+
+它会依次完成：建 Python 3.13 环境并装后端依赖 → 装前端依赖 → 下载并解压 llama.cpp b13044 →
+下载两个 GGUF 模型到 `<workspace>/models` → 可选安装 PaddleOCR 独立环境 →
+起一次后端做健康检查与单测 → 报告结果。
+
+```text
+你是一名负责把本地项目跑起来的环境工程师。目标：把当前仓库（道至票据台账，
+FastAPI + React + SQLite，零容器依赖）在本机配置到「双击 start.bat 即可正常使用」的状态。
+请你自己执行命令、下载文件、重试失败的步骤，不要只输出步骤让用户手动操作。
+确实无法自动完成时（需要装显卡驱动、需要 HuggingFace 登录、需要重启终端等），
+停下来明确告诉用户还差什么，不要静默跳过。
+
+== 路径约定（后续全部依赖它，先确认再动手）==
+- REPO = 本仓库根目录（含 start.bat、backend/、frontend/）
+- WORKSPACE = REPO 的上一级目录
+- 启动脚本固定从 WORKSPACE 找 models/ 与 llama-b*-bin-win-*；.venv 在 REPO 或 WORKSPACE 均可。
+  不要把权重放进 REPO 内部，脚本只认 WORKSPACE 下的 models/。
+
+== 第 1 步：Python 3.13 + 后端依赖 ==
+- 检查 python 版本；没有 3.13 就装：winget install -e --id Python.Python.3.13
+- 在 REPO 下建虚拟环境：python -m venv REPO\.venv
+- REPO\.venv\Scripts\python.exe -m pip install -U pip
+- REPO\.venv\Scripts\python.exe -m pip install -r REPO\backend\requirements.txt
+- REPO\.venv\Scripts\python.exe -m pip install -e REPO\packages\invoice-core
+- 某个包在 3.13 找不到 wheel 时，加 --index-url https://pypi.org/simple 重试
+
+== 第 2 步：前端依赖 ==
+- 确认 node -v >= 18
+- cd REPO\frontend && npm install
+- 自检：npx tsc --noEmit 无报错
+
+== 第 3 步：llama.cpp 推理引擎（b13044 或更新）==
+- 必须 >= b13044：更早版本的判卷端点会返回 501
+- 从 https://github.com/ggml-org/llama.cpp/releases/tag/b13044 下载 Windows 预编译包：
+  NVIDIA 显卡取 cuda 版，AMD/Intel 或不确定取 vulkan 版，无独立显卡取 cpu 版
+- 解压到 WORKSPACE，目录名保持 llama-b13044-bin-win-xxx-x64 的形式，里面要有 llama-server.exe
+- 自检：WORKSPACE\llama-b13044-bin-win-*\llama-server.exe --list-devices 有设备输出
+
+== 第 4 步：模型权重（两份，合计约 3 GB）==
+- 装下载工具：REPO\.venv\Scripts\python.exe -m pip install -U huggingface_hub
+- 识别模型（1.3B）：hf download openbmb/MiniCPM-OCR-1.0-gguf --include "MiniCPM-OCR-1_0-Q8_0.gguf" --include "mmproj-model-f16-4x.gguf" --local-dir WORKSPACE\models\minicpm-ocr-1.0-gguf
+- 判卷模型（2B）：hf download openbmb/MiniCPM-OCR-Jev-gguf --include "MiniCPM-OCR-Jev-Q4_K_M.gguf" --include "mmproj-model-f16.gguf" --local-dir WORKSPACE\models\jev
+- 新版 huggingface_hub 用 hf 命令，旧版是 huggingface-cli，两者都没有就用
+  curl -L https://huggingface.co/<repo>/resolve/main/<file> -o <本地路径>
+- 校验：上面四个文件都必须存在且体积正常，不是几 KB 的 LFS 指针或 HTML 报错页
+
+== 第 5 步：可选，PaddleOCR 独立环境 ==
+- 照片/扫描件的票面热区靠它做字符框定位；PDF 文字层不依赖，跳过也能正常用
+- 需要 Python 3.12，在 Git Bash 里执行 REPO/scripts/setup_minicpm_ocr_sdk.sh，
+  脚本会在 WORKSPACE 建 .venv-ocr 并安装 paddlepaddle 3.3.x + PaddleOCR 3.x
+- 没有 3.12 或安装失败就跳过，并在最终报告里明确写「PaddleOCR 未就绪」
+
+== 第 6 步：自检（必须实际跑过再汇报）==
+  cd REPO\backend
+  set DATABASE_URL=sqlite+aiosqlite:///./invoice_dev.db
+  set PYTHONPATH=REPO\packages\invoice-core\src
+  REPO\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 18080
+- 期望 curl http://127.0.0.1:18080/api/health 返回 {"status":"ok"}
+- 期望 REPO\.venv\Scripts\python.exe -m pytest -q 在 REPO\backend 下全部通过
+- 自检完把临时起的后端进程关掉，把 18080 端口留给 start.bat
+
+== 约束 ==
+- 不要改 .gitignore，不要把 .venv / models / *.db / node_modules 提交进仓库
+- 默认全离线，不需要任何 API Key；要接在线模型时在页面「引擎与设置」里保存 Key，不要写进代码
+- 最后用一段话汇报：venv 路径、llama-server 路径、WORKSPACE\models 的两层目录树、
+  /api/health 与 pytest 的结果、PaddleOCR 是否就绪，然后告诉用户「可以双击 start.bat 了」
+```
+
+---
+
 ## 本地 MiniCPM 引擎（可选）
 
 两个模型都是真实推理，不走 mock：
@@ -228,7 +316,7 @@ python scripts/eval_ablation.py \
   --limit 3 --api http://127.0.0.1:18080 --out ablation_report.json
 ```
 
-`--images` 指向自备的票据图片目录；仓库不附带数据集。
+`--images` 可以先指向仓库自带的 `examples/` 试跑（见上文「测试票据」）；换成自己的票据目录即可做真实评测。
 
 同一批票分别以 **Jev 关闭 / 开启** 跑完整 HTTP 流水线，对比就绪率、待确认率、字段完整率、金额对平率与 `jev_scored`；接入 ground truth 后可额外汇总字段准确率与**误交付率**。脚本直接走台账上传接口，跑完的票据会留在台账里，可按需清理。
 
@@ -252,6 +340,7 @@ python scripts/eval_ablation.py \
 ```text
 Invoice-Manager/                           # 仓库根（以下路径均相对此目录）
 ├── start.bat                              # 一键启动全部四个服务（Windows 双击）
+├── examples/                              # 50 张测试发票（来源见「测试票据」）
 ├── backend/
 │   ├── app/services/ocr_service.py        # 识别优先级编排
 │   ├── app/services/minicpm_ocr_service.py# MiniCPM-OCR 1.0（direct / sdk）
