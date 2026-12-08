@@ -19,16 +19,16 @@ interface WorkspaceTab {
 
 const MAX_TABS = 8;
 
-function titleForPath(pathname: string): string {
+function titleForPath(pathname: string): string | null {
   if (pathname === '/') return '台账工作台';
-  if (pathname.startsWith('/tasks')) return '报销任务';
   if (pathname.startsWith('/upload')) return '上传与解析';
   if (pathname.startsWith('/reimbursement-sets')) return '报销集';
   if (pathname.startsWith('/invoices/')) {
     const id = pathname.split('/').filter(Boolean).pop();
     return id ? `票据详情 #${id}` : '票据详情';
   }
-  return '票据台账';
+  // Unknown paths fall through to the catch-all redirect; no tab for them.
+  return null;
 }
 
 export default function MainLayout({
@@ -41,7 +41,7 @@ export default function MainLayout({
   const location = useLocation();
   const navigate = useNavigate();
   const [tabs, setTabs] = useState<WorkspaceTab[]>([
-    { path: '/', title: titleForPath('/') },
+    { path: '/', title: titleForPath('/') ?? '台账工作台' },
   ]);
 
   const activePath = location.pathname;
@@ -50,7 +50,9 @@ export default function MainLayout({
   useEffect(() => {
     setTabs((prev) => {
       if (prev.some((tab) => tab.path === activePath)) return prev;
-      const next = [...prev, { path: activePath, title: titleForPath(activePath) }];
+      const title = titleForPath(activePath);
+      if (!title) return prev;
+      const next = [...prev, { path: activePath, title }];
       if (next.length > MAX_TABS) {
         const overflow = next.length - MAX_TABS;
         return next.slice(overflow);
@@ -91,7 +93,7 @@ export default function MainLayout({
 
       <div className={styles.workspace}>
         <header className={styles.topbar}>
-          <span className={styles.topbarLabel}>{titleForPath(activePath)}</span>
+          <span className={styles.topbarLabel}>{titleForPath(activePath) ?? ''}</span>
           <div className={styles.statusline}>
             <span className={styles.statusChip}>
               <span className={`${styles.dot} ${engineLabel.ok ? styles.dotOk : ''}`} />

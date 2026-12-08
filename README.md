@@ -9,7 +9,7 @@
 <img alt="react" src="https://img.shields.io/badge/react-18-61DAFB" />
 </p>
 
-一套跑在本地的前后端应用：上传票据 → 本地模型识别 → 判卷质检 → 人工校验 → 任务交付与审核 → 台账导出。
+一套跑在本地的前后端应用：上传票据 → 本地模型识别 → 判卷质检 → 人工校验 → 台账导出。
 不依赖 Docker，不依赖云数据库，识别与判卷全程可离线。
 
 ![台账工作台](docs/assets/ledger.png)
@@ -18,11 +18,9 @@
 
 ## 界面一览
 
-| 原件空间对照 | 报销任务 |
-|---|---|
-| ![详情](docs/assets/detail.png) | ![任务](docs/assets/tasks.png) |
-| **上传与解析** | **报销集** |
-| ![上传](docs/assets/upload.png) | ![报销集](docs/assets/sets.png) |
+| 原件空间对照 | 上传与解析 | 报销集 |
+|---|---|---|
+| ![详情](docs/assets/detail.png) | ![上传](docs/assets/upload.png) | ![报销集](docs/assets/sets.png) |
 
 ---
 
@@ -30,10 +28,9 @@
 
 | 模块 | 说明 |
 |---|---|
-| **台账工作台** | 20 位全电票号完整展示、按主体/状态筛选、金额与税额汇总、批量操作、重复票拦截 |
+| **台账工作台** | 20 位全电票号完整展示、按状态筛选、金额与税额汇总、批量操作、重复票拦截 |
 | **上传与解析** | PDF / JPG / PNG 批量上传，实时队列显示每张票当前阶段（上传 → 识别 → 比对 → 查重 → 入库） |
 | **原件空间对照** | 左侧字段与右侧票面双向联动，OCR 与 AI 结果不一致处标黄，逐项裁决后留痕 |
-| **报销任务（Task）** | 一个任务 = 用户目标 + 一批票据 + 交付契约；Agent 跑完并达成契约才允许人工审核 |
 | **报销集与导出** | 3-Sheet 财务报销单 Excel、合并打印 PDF、规范命名原件 ZIP |
 | **引擎与设置** | 云端模型两通道 + 本地三引擎独立开关，支持连通性测试 |
 
@@ -60,7 +57,7 @@ scripts/    启动、批量评测、PaddleOCR worker
                                   ↓
                    字段自洽校验（金额 = 不含税 + 税额）
                                   ↓
-                      待确认 / 已确认 → 任务交付契约核验
+                          待确认 / 已确认 → 台账
 ```
 
 两路是**并行**的：本地 OCR 成功时在线模型照样会跑，它的作用是第二意见，不是失败兜底。
@@ -223,20 +220,7 @@ bash scripts/start_jev_local.sh           # 判卷 :18498
 
 ---
 
-## 报销任务与交付契约
-
-单张发票只是素材，交付单元是**任务**：
-
-1. **创建任务**：填写目标（如「报销 11 月差旅并按科目汇总」），批量上传票据，设定交付契约（必填字段、金额是否需对平、Jev 判卷下限）。
-2. **Agent 执行**：逐票识别 → 判卷 → 对账 → 核验契约，输出「已达标 / 待确认 + 具体违约原因」。
-3. **两个状态严格分离**：
-   - `agent_complete` — 流水线跑完且**契约达成**（字段齐、金额对平、无待确认）；
-   - `approved` — 管理员人工通过。未达契约时后端直接拒绝审核通过。
-4. **导出**：Excel 含 `台账明细` 与 `交付契约核验` 两张表，附执行引擎证据。
-
-接口：`POST /api/tasks`、`/{id}/upload`、`/{id}/attach`、`/{id}/run`、`/{id}/approve`、`/{id}/reject`、`/{id}/export`。
-
-### 消融评测
+## 消融评测
 
 ```bash
 python scripts/eval_ablation.py \
@@ -246,7 +230,7 @@ python scripts/eval_ablation.py \
 
 `--images` 指向自备的票据图片目录；仓库不附带数据集。
 
-同一批票分别以 **Jev 关闭 / 开启** 跑完整 HTTP 流水线，对比闭环率、待确认率、字段完整率、金额对平率与 `jev_scored`；接入 ground truth 后可额外汇总字段准确率与**误交付率**。
+同一批票分别以 **Jev 关闭 / 开启** 跑完整 HTTP 流水线，对比就绪率、待确认率、字段完整率、金额对平率与 `jev_scored`；接入 ground truth 后可额外汇总字段准确率与**误交付率**。脚本直接走台账上传接口，跑完的票据会留在台账里，可按需清理。
 
 ---
 
@@ -269,12 +253,9 @@ python scripts/eval_ablation.py \
 Invoice-Manager/                           # 仓库根（以下路径均相对此目录）
 ├── start.bat                              # 一键启动全部四个服务（Windows 双击）
 ├── backend/
-│   ├── app/models/task.py                 # 任务层：目标 + 交付契约 + 状态机
-│   ├── app/services/agent_service.py      # Agent 编排与契约核验
 │   ├── app/services/ocr_service.py        # 识别优先级编排
 │   ├── app/services/minicpm_ocr_service.py# MiniCPM-OCR 1.0（direct / sdk）
 │   ├── app/services/jev_service.py        # Jev 判卷（systemone / rm_score）
-│   ├── app/routers/tasks.py               # 任务创建/执行/审核/导出
 │   ├── requirements.txt                   # 主环境依赖
 │   └── requirements-ocr.txt               # PaddleOCR 3.x 专用环境
 ├── frontend/

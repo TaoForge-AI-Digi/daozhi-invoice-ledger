@@ -21,9 +21,6 @@ import type {
   CheckIssue,
   ReimbursementSetSummary,
   ReimbursementSetDetail,
-  TaskListResponse,
-  TaskDetail,
-  DeliveryContract,
 } from '../types/invoice';
 
 const api = axios.create({
@@ -537,85 +534,6 @@ export const exportReimbursementSet = async (
     }
     throw new ReimbursementExportError('导出失败，请检查网络连接后重试', 0);
   }
-};
-
-// ---------------------------------------------------------------------------
-// Task layer (batch goal + delivery contract + admin approval)
-// ---------------------------------------------------------------------------
-
-export const listTasks = async (
-  params: { status?: string; page?: number; page_size?: number } = {},
-): Promise<TaskListResponse> => {
-  const response = await api.get('/tasks', { params });
-  return response.data;
-};
-
-export const getTask = async (id: number): Promise<TaskDetail> => {
-  const response = await api.get(`/tasks/${id}`);
-  return response.data;
-};
-
-export const createTask = async (payload: {
-  goal: string;
-  files?: File[];
-  deliverable_contract?: DeliveryContract;
-  created_by?: string;
-}): Promise<TaskDetail> => {
-  const formData = new FormData();
-  formData.append('goal', payload.goal);
-  if (payload.created_by) formData.append('created_by', payload.created_by);
-  if (payload.deliverable_contract) {
-    formData.append('deliverable_contract', JSON.stringify(payload.deliverable_contract));
-  }
-  (payload.files || []).forEach((file) => formData.append('files', file));
-
-  const response = await api.post('/tasks', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
-  return response.data;
-};
-
-export const uploadToTask = async (id: number, files: File[]): Promise<TaskDetail> => {
-  const formData = new FormData();
-  files.forEach((file) => formData.append('files', file));
-  const response = await api.post(`/tasks/${id}/upload`, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
-  return response.data;
-};
-
-export const runTask = async (id: number): Promise<{ message: string; invoice_count: number }> => {
-  const response = await api.post(`/tasks/${id}/run`);
-  return response.data;
-};
-
-export const approveTask = async (id: number, approvedBy?: string): Promise<TaskDetail> => {
-  const response = await api.post(`/tasks/${id}/approve`, { approved_by: approvedBy || null });
-  return response.data;
-};
-
-export const rejectTask = async (id: number, reason: string): Promise<TaskDetail> => {
-  const response = await api.post(`/tasks/${id}/reject`, { reason });
-  return response.data;
-};
-
-export const exportTask = async (id: number, onlyReady = false): Promise<string> => {
-  const fallbackName = `task_${id}.xlsx`;
-  const response = await api.get(`/tasks/${id}/export`, {
-    params: { only_ready: onlyReady },
-    responseType: 'blob',
-  });
-  const filename = _parseDownloadFilename(response.headers['content-disposition'], fallbackName);
-  const blob = response.data instanceof Blob ? response.data : new Blob([response.data]);
-  const url = window.URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
-  return filename;
 };
 
 export default api;

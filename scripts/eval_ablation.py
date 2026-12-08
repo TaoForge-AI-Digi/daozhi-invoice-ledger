@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Ablation evaluation: does the local Jev gate actually improve delivery quality?
 
-The contest asks for evidence that the local mini model contributes.  This
-script runs the *same* batch through the real HTTP pipeline twice -- once with
-the local MiniCPM-OCR-Jev quality gate ON and once OFF -- and compares:
+This script runs the *same* batch through the real HTTP pipeline twice -- once
+with the local MiniCPM-OCR-Jev quality gate ON and once OFF -- and compares:
 
-* ``closure_rate``        fraction of invoices that satisfy the delivery contract
+* ``ready_rate``          fraction of invoices the pipeline cleared without review
 * ``pending_rate``        fraction still held for human confirmation
 * ``fields_complete``     fraction of required fields present across the batch
 * ``balance_ok``          fraction whose amount + tax == total
@@ -24,7 +23,7 @@ Ground truth (optional) is a JSON file::
 
     {"vat_0001.jpg": {"invoice_number": "1100162130", "total_with_tax": "5560.02"}, ...}
 
-``false_delivery`` = an invoice the pipeline marked CONFIRMED / approved while a
+``false_delivery`` = an invoice the pipeline cleared (已确认 / 已报销) while a
 ground-truth field is actually wrong.  That is the number the Jev gate is meant
 to reduce: fewer confidently-wrong deliveries.
 """
@@ -39,6 +38,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import httpx
+
+READY_STATUSES = ("已确认", "已报销", "未报销")
+IN_FLIGHT_STATUSES = ("已上传", "解析中")
 
 REQUIRED_FIELDS = (
     "invoice_number",
@@ -81,30 +83,25 @@ def run_batch(
     client: httpx.Client,
     api: str,
     images: List[Path],
-    goal: str,
     timeout_s: int = 600,
-) -> Dict[str, Any]:
-    """Create a task, run the agent, wait, then return the finished task detail."""
+) -> List[Dict[str, Any]]:
+    """Upload the batch to the ledger, wait for processing, return each invoice."""
     files = [("files", (p.name, p.read_bytes(), "application/octet-stream")) for p in images]
-    resp = client.post(
-        f"{api}/api/tasks",
-        data={"goal": goal, "created_by": "eval"},
-        files=files,
-        timeout=120.0,
-    )
+    resp = client.post(f"{api}/api/invoices/upload", files=files, timeout=180.0)
     resp.raise_for_status()
-    task = resp.json()
-    task_id = task["id"]
 
-    client.post(f"{api}/api/tasks/{task_id}/run", timeout=60.0).raise_for_status()
+    uploaded = resp.json()
+    ids = [item["id"] for item in uploaded if item.get("id")]
+    if not ids:
+        raise RuntimeError("upload returned no invoice ids")
 
     deadline = time.time() + timeout_s
     while time.time() < deadline:
-        detail = client.get(f"{api}/api/tasks/{task_id}", timeout=60.0).json()
-        if detail["status"] != "解析中":
-            return detail
+        details = [fetch_invoice(client, api, invoice_id) for invoice_id in ids]
+        if all(d.get("status") not in IN_FLIGHT_STATUSES for d in details):
+            return details
         time.sleep(2.0)
-    raise TimeoutError(f"task {task_id} did not finish within {timeout_s}s")
+    raise TimeoutError(f"batch of {len(ids)} invoices did not finish within {timeout_s}s")
 
 
 def fetch_invoice(client: httpx.Client, api: str, invoice_id: int) -> dict:
@@ -121,12 +118,9 @@ def _dec(value: Any) -> Optional[float]:
 
 
 def score_batch(
-    client: httpx.Client,
-    api: str,
-    detail: Dict[str, Any],
+    invoices: List[Dict[str, Any]],
     gt: Dict[str, Dict[str, Any]],
 ) -> Dict[str, Any]:
-    invoices = detail.get("invoices", [])
     total = len(invoices)
     if total == 0:
         return {"total": 0}
@@ -134,19 +128,17 @@ def score_batch(
     complete_fields = 0
     balance_ok = 0
     jev_scored = 0
-    confirmed = 0
+    ready = 0
+    pending = 0
     field_hits = 0
     field_total = 0
     missing_hits = 0
     missing_total = 0
     false_delivery = 0
 
-    for brief in invoices:
-        inv = fetch_invoice(client, api, brief["id"])
+    for inv in invoices:
         present = sum(1 for f in REQUIRED_FIELDS if inv.get(f) not in (None, ""))
         complete_fields += present
-        if present == len(REQUIRED_FIELDS):
-            pass
 
         amount, tax, total_amt = (_dec(inv.get("amount")), _dec(inv.get("tax_amount")), _dec(inv.get("total_with_tax")))
         if amount is not None and tax is not None and total_amt is not None:
@@ -157,10 +149,13 @@ def score_batch(
             jev_scored += 1
 
         status = inv.get("status")
-        if status in ("已确认", "已报销", "未报销"):
-            confirmed += 1
+        cleared = status in READY_STATUSES
+        if cleared:
+            ready += 1
+        if status == "待审核":
+            pending += 1
 
-        truth = gt.get(brief["file_name"])
+        truth = gt.get(inv.get("file_name"))
         if truth:
             row_ok = True
             for key, expected in truth.items():
@@ -177,21 +172,18 @@ def score_batch(
                     row_ok = False
             # Missing recall: did we at least fail loudly instead of silently?
             missing_total += 1
-            if row_ok or status not in ("已确认", "已报销", "未报销"):
+            if row_ok or not cleared:
                 missing_hits += 1
-            if status in ("已确认", "已报销", "未报销") and not row_ok:
+            if cleared and not row_ok:
                 false_delivery += 1
 
     metrics: Dict[str, Any] = {
         "total": total,
-        "closure_rate": round(detail.get("ready_count", 0) / total, 4),
-        "pending_rate": round(detail.get("pending_count", 0) / total, 4),
-        "confirmed_rate": round(confirmed / total, 4),
+        "ready_rate": round(ready / total, 4),
+        "pending_rate": round(pending / total, 4),
         "fields_complete": round(complete_fields / (total * len(REQUIRED_FIELDS)), 4),
         "balance_ok": round(balance_ok / total, 4),
         "jev_scored": round(jev_scored / total, 4),
-        "agent_complete": bool(detail.get("agent_complete")),
-        "task_status": detail.get("status"),
     }
     if field_total:
         metrics["field_accuracy"] = round(field_hits / field_total, 4)
@@ -230,12 +222,15 @@ def main() -> int:
         for label, enabled in (("jev_off", False), ("jev_on", True)):
             print(f"\n[*] === {label} (Jev enabled={enabled}) ===")
             set_jev(client, args.api, enabled, args.jev_mode)
-            detail = run_batch(client, args.api, images, f"消融评测 {label}")
-            metrics = score_batch(client, args.api, detail, gt)
-            report["configs"][label] = {"task_id": detail["id"], "metrics": metrics}
+            invoices = run_batch(client, args.api, images)
+            metrics = score_batch(invoices, gt)
+            report["configs"][label] = {
+                "invoice_ids": [inv.get("id") for inv in invoices],
+                "metrics": metrics,
+            }
             print(json.dumps(metrics, ensure_ascii=False, indent=2))
 
-    keys = ["closure_rate", "pending_rate", "confirmed_rate", "fields_complete", "balance_ok", "jev_scored"]
+    keys = ["ready_rate", "pending_rate", "fields_complete", "balance_ok", "jev_scored"]
     if "field_accuracy" in report["configs"].get("jev_on", {}).get("metrics", {}):
         keys += ["field_accuracy", "missing_recall", "false_delivery_rate"]
 

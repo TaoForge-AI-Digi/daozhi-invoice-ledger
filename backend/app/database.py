@@ -25,7 +25,6 @@ _INVOICE_MIGRATION_COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("jev_score", "NUMERIC(5, 4)", "NUMERIC(5, 4)"),
     ("jev_verdict", "VARCHAR(32)", "VARCHAR(32)"),
     ("ocr_engine", "VARCHAR(48)", "VARCHAR(48)"),
-    ("task_id", "INTEGER", "INTEGER"),
 )
 
 
@@ -63,7 +62,6 @@ async def init_db(target_engine=None) -> None:
     """Create missing tables and idempotently migrate new nullable columns."""
     from app.models import invoice as _invoice  # noqa: F401
     from app.models import reimbursement_set as _reimbursement_set  # noqa: F401
-    from app.models import task as _task  # noqa: F401
 
     eng = target_engine or engine
     async with eng.begin() as conn:

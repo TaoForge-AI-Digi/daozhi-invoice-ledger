@@ -18,12 +18,6 @@ const ICONS = {
       <path d="M3 10h18M9 20V10" />
     </svg>
   ),
-  task: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-      <path d="M9 11l3 3L22 4" />
-      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-    </svg>
-  ),
   upload: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -54,7 +48,6 @@ export default function Sidebar({
 
   const isWorkbenchActive =
     location.pathname === '/' || location.pathname.startsWith('/invoices/');
-  const isTasksActive = location.pathname.startsWith('/tasks');
   const isUploadActive = location.pathname.startsWith('/upload');
   const isSetsActive = location.pathname.startsWith('/reimbursement-sets');
 
@@ -84,17 +77,6 @@ export default function Sidebar({
             {pendingAlertCount > 0 && (
               <span className={`${styles.navBadge} tabular`}>{pendingAlertCount}</span>
             )}
-          </Link>
-        </Tooltip>
-
-        <Tooltip title="报销任务" placement="right">
-          <Link
-            to="/tasks"
-            className={`${styles.navLink} ${isTasksActive ? styles.active : ''}`}
-            data-testid="nav-tasks"
-          >
-            <span className={styles.navIcon}>{ICONS.task}</span>
-            <span className={styles.navText}>报销任务</span>
           </Link>
         </Tooltip>
 

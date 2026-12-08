@@ -1,10 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import { BrowserRouter, Routes, Route, useParams } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import UploadPage from './pages/UploadPage';
 import InvoiceListPage from './pages/InvoiceListPage';
 import InvoiceDetailPage from './pages/InvoiceDetailPage';
 import ReimbursementSetsPage from './pages/ReimbursementSetsPage';
-import TasksPage from './pages/TasksPage';
 import LLMConfigModal from './components/LLMConfigModal';
 import { MainLayout } from './components/layout';
 import {
@@ -75,10 +74,10 @@ function AppContent() {
     >
       <Routes>
         <Route path="/" element={<InvoiceListPage />} />
-        <Route path="/tasks" element={<TasksPage />} />
         <Route path="/upload" element={<UploadPage />} />
         <Route path="/reimbursement-sets" element={<ReimbursementSetsPage />} />
         <Route path="/invoices/:id" element={<InvoiceDetailRoute />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
       <LLMConfigModal

@@ -6,14 +6,14 @@ from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 
 from app.config import get_settings
-from app.routers import health, invoices, reimbursement_sets, settings as settings_router, tasks
+from app.routers import health, invoices, reimbursement_sets, settings as settings_router
 from app.rate_limit import limiter
 
 settings = get_settings()
 
 app = FastAPI(
     title="道至 · 票据台账 API",
-    description="票据上传、识别、判卷、任务交付与台账导出",
+    description="票据上传、识别、判卷与台账导出",
     version="1.0.0",
 )
 
@@ -45,7 +45,6 @@ app.add_middleware(
 # Include routers
 app.include_router(health.router, prefix="/api", tags=["Health"])
 app.include_router(invoices.router, prefix="/api/invoices", tags=["Invoices"])
-app.include_router(tasks.router, prefix="/api/tasks", tags=["Tasks"])
 app.include_router(
     reimbursement_sets.router,
     prefix="/api/reimbursement-sets",
