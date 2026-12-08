@@ -18,36 +18,13 @@ _LLM_ENV_KEYS = (
     "LLM_PROVIDER",
     "LLM_SUPPORTS_VISION",
     "LLM_CONFIG_TOKEN",
-    "OPENAI_API_KEY",
-    "OPENAI_MODEL",
-    "OPENAI_BASE_URL",
-    "ANTHROPIC_API_KEY",
-    "ANTHROPIC_MODEL",
-    "ANTHROPIC_BASE_URL",
-    "GOOGLE_API_KEY",
-    "GOOGLE_MODEL",
-    "GOOGLE_BASE_URL",
-    "QWEN_API_KEY",
-    "QWEN_MODEL",
-    "QWEN_BASE_URL",
-    "DEEPSEEK_API_KEY",
-    "DEEPSEEK_MODEL",
-    "DEEPSEEK_BASE_URL",
-    "ZHIPU_API_KEY",
-    "ZHIPU_MODEL",
-    "ZHIPU_BASE_URL",
-    "KIMI_API_KEY",
-    "KIMI_MODEL",
-    "KIMI_BASE_URL",
-    "DOUBAO_API_KEY",
-    "DOUBAO_MODEL",
-    "DOUBAO_BASE_URL",
-    "SILICONFLOW_API_KEY",
-    "SILICONFLOW_MODEL",
-    "SILICONFLOW_BASE_URL",
-    "OPENROUTER_API_KEY",
-    "OPENROUTER_MODEL",
-    "OPENROUTER_BASE_URL",
+    # Only the two canonical providers exist now. Every key that
+    # /api/settings/llm/configure writes to os.environ must be listed here,
+    # otherwise a successful configure leaks into the following tests.
+    "MODELBEST_API_KEY",
+    "MODELBEST_MODEL_ID",
+    "MODELBEST_MODEL",
+    "MODELBEST_BASE_URL",
     "OPENAI_COMPATIBLE_API_KEY",
     "OPENAI_COMPATIBLE_MODEL",
     "OPENAI_COMPATIBLE_BASE_URL",
@@ -77,7 +54,7 @@ def test_settings_ignores_llm_config_token_and_unknown_keys(tmp_path: Path, monk
     """Issue #13 regression: .env with LLM_CONFIG_TOKEN= and unknown keys must not crash."""
     env_file = tmp_path / ".env"
     env_file.write_text(
-        "LLM_CONFIG_TOKEN=\nUNKNOWN_KEY=1\nOPENAI_MODEL=custom-model\n",
+        "LLM_CONFIG_TOKEN=\nUNKNOWN_KEY=1\nOPENAI_COMPATIBLE_MODEL=custom-model\n",
         encoding="utf-8",
     )
     monkeypatch.setenv("INVOICE_ENV_FILE", str(env_file))
@@ -85,7 +62,7 @@ def test_settings_ignores_llm_config_token_and_unknown_keys(tmp_path: Path, monk
     try:
         loaded = config_module.get_settings()
         assert loaded.llm_config_token == ""
-        assert loaded.openai_model == "custom-model"
+        assert loaded.openai_compatible_model == "custom-model"
     finally:
         config_module.clear_settings_cache()
 
@@ -108,24 +85,29 @@ def test_update_env_file_creates_parent_and_persists(tmp_path: Path, monkeypatch
     target_env = tmp_path / "nested" / "data" / ".env"
     monkeypatch.setenv("INVOICE_ENV_FILE", str(target_env))
 
-    settings_router._update_env_file({"LLM_PROVIDER": "deepseek", "DEEPSEEK_API_KEY": "sk-test-1"})
+    settings_router._update_env_file({"LLM_PROVIDER": "modelbest", "MODELBEST_API_KEY": "sk-test-1"})
     assert target_env.is_file()
-    assert stat.S_IMODE(target_env.stat().st_mode) == 0o600
+    if os.name != "nt":
+        # Windows has no POSIX mode bits: chmod only toggles the read-only attribute.
+        assert stat.S_IMODE(target_env.stat().st_mode) == 0o600
     assert list(target_env.parent.glob("*.tmp")) == []
     content = target_env.read_text(encoding="utf-8")
-    assert "LLM_PROVIDER=deepseek" in content
-    assert "DEEPSEEK_API_KEY=sk-test-1" in content
+    assert "LLM_PROVIDER=modelbest" in content
+    assert "MODELBEST_API_KEY=sk-test-1" in content
 
     # Loosen mode first, then verify update tightens back to 0o600 and preserves untouched keys
     os.chmod(target_env, 0o644)
-    settings_router._update_env_file({"DEEPSEEK_API_KEY": "sk-test-2", "DEEPSEEK_MODEL": "deepseek-chat"})
-    assert stat.S_IMODE(target_env.stat().st_mode) == 0o600
+    settings_router._update_env_file(
+        {"MODELBEST_API_KEY": "sk-test-2", "MODELBEST_MODEL_ID": "MiniCPM-V-4.7-35B"}
+    )
+    if os.name != "nt":
+        assert stat.S_IMODE(target_env.stat().st_mode) == 0o600
     assert list(target_env.parent.glob("*.tmp")) == []
     updated = target_env.read_text(encoding="utf-8")
-    assert "LLM_PROVIDER=deepseek" in updated
-    assert "DEEPSEEK_API_KEY=sk-test-2" in updated
+    assert "LLM_PROVIDER=modelbest" in updated
+    assert "MODELBEST_API_KEY=sk-test-2" in updated
     assert "sk-test-1" not in updated
-    assert "DEEPSEEK_MODEL=deepseek-chat" in updated
+    assert "MODELBEST_MODEL_ID=MiniCPM-V-4.7-35B" in updated
 
 
 def test_update_env_file_cleans_temp_file_on_replace_failure(tmp_path: Path, monkeypatch):
@@ -140,7 +122,7 @@ def test_update_env_file_cleans_temp_file_on_replace_failure(tmp_path: Path, mon
     monkeypatch.setattr(os, "replace", _boom)
 
     with pytest.raises(OSError, match="simulated replace failure"):
-        settings_router._update_env_file({"LLM_PROVIDER": "deepseek"})
+        settings_router._update_env_file({"LLM_PROVIDER": "modelbest"})
 
     assert target_env.read_text(encoding="utf-8") == "LLM_PROVIDER=openai\n"
     assert list(tmp_path.glob("*.tmp")) == []
@@ -160,9 +142,9 @@ def test_configure_llm_enforces_token_from_env_file(tmp_path: Path, monkeypatch)
     client = TestClient(test_app)
 
     payload = {
-        "provider": "deepseek",
+        "provider": "modelbest",
         "api_key": "sk-dummy-key",
-        "model": "deepseek-chat",
+        "model": "MiniCPM-V-4.7-35B-A3B",
     }
 
     # Missing token -> 401
@@ -187,8 +169,8 @@ def test_configure_llm_enforces_token_from_env_file(tmp_path: Path, monkeypatch)
     assert resp_ok.json()["success"] is True
 
     persisted = env_file.read_text(encoding="utf-8")
-    assert "LLM_PROVIDER=deepseek" in persisted
-    assert "DEEPSEEK_API_KEY=sk-dummy-key" in persisted
+    assert "LLM_PROVIDER=modelbest" in persisted
+    assert "MODELBEST_API_KEY=sk-dummy-key" in persisted
 
 
 @pytest.mark.parametrize(
@@ -196,9 +178,9 @@ def test_configure_llm_enforces_token_from_env_file(tmp_path: Path, monkeypatch)
     [
         ("api_key", "sk-valid\nLLM_CONFIG_TOKEN=evil"),
         ("api_key", "sk-valid\rLLM_CONFIG_TOKEN=evil"),
-        ("model", "deepseek-chat\nLLM_CONFIG_TOKEN=evil"),
+        ("model", "MiniCPM-V-4.7-35B\nLLM_CONFIG_TOKEN=evil"),
         ("base_url", "https://api.example.com/v1\r\nLLM_CONFIG_TOKEN=evil"),
-        ("provider", "deepseek\nLLM_CONFIG_TOKEN=evil"),
+        ("provider", "modelbest\nLLM_CONFIG_TOKEN=evil"),
     ],
 )
 def test_configure_llm_rejects_newline_injection(
@@ -220,10 +202,10 @@ def test_configure_llm_rejects_newline_injection(
     client = TestClient(test_app)
 
     payload = {
-        "provider": "deepseek",
+        "provider": "modelbest",
         "api_key": "sk-safe-key",
-        "model": "deepseek-chat",
-        "base_url": "https://api.deepseek.com",
+        "model": "MiniCPM-V-4.7-35B-A3B",
+        "base_url": "https://api.modelbest.cn/v1",
     }
     payload[field] = malicious_value
 
@@ -235,7 +217,7 @@ def test_configure_llm_rejects_newline_injection(
     assert resp.status_code == 400
     assert resp.json()["detail"] == "配置项不能包含换行符"
     assert env_file.read_text(encoding="utf-8") == original_content
-    assert "DEEPSEEK_API_KEY" not in os.environ
+    assert "MODELBEST_API_KEY" not in os.environ
     assert "LLM_PROVIDER" not in os.environ
 
 
@@ -255,9 +237,9 @@ def test_env_var_overrides_env_file_for_llm_config_token(tmp_path: Path, monkeyp
     client = TestClient(test_app)
 
     payload = {
-        "provider": "deepseek",
+        "provider": "modelbest",
         "api_key": "sk-env-precedence",
-        "model": "deepseek-chat",
+        "model": "MiniCPM-V-4.7-35B-A3B",
     }
 
     resp_file_token = client.post(
@@ -288,7 +270,12 @@ def test_env_var_overrides_env_file_for_llm_config_token(tmp_path: Path, monkeyp
         ("/../static2/secret.txt", {200, 404}, None, "secret"),
         ("/%2e%2e/static2/secret.txt", {200, 404}, None, "secret"),
         ("/leak.txt", {200, 404}, None, "secret"),
-        ("/%00", {404}, None, None),
+        # Embedded NUL: Python 3.13 no longer raises on a path containing "\x00",
+        # so the request falls through to the SPA index (200). Older interpreters
+        # raised ValueError and yielded 404. Both are acceptable — what must never
+        # happen is a 500 or a read outside the static root, which the shared
+        # assertions below still enforce.
+        ("/%00", {200, 404}, None, None),
     ],
 )
 def test_spa_static_routing_and_security(
@@ -316,7 +303,17 @@ def test_spa_static_routing_and_security(
     outside_dir = tmp_path_factory.mktemp("outside_secret")
     outside_secret = outside_dir / "secret.txt"
     outside_secret.write_text("top-secret-symlink", encoding="utf-8")
-    (static_dir / "leak.txt").symlink_to(outside_secret)
+    # Creating symlinks on Windows requires SeCreateSymbolicLinkPrivilege
+    # (Developer Mode or an elevated shell). Only the symlink-escape case
+    # needs this; every other routing assertion runs regardless.
+    try:
+        (static_dir / "leak.txt").symlink_to(outside_secret)
+        symlink_ready = True
+    except (OSError, NotImplementedError):
+        symlink_ready = False
+
+    if path == "/leak.txt" and not symlink_ready:
+        pytest.skip("当前环境无法创建符号链接（Windows 需开发者模式或管理员权限）")
 
     test_app = FastAPI()
     mount_spa(test_app, static_dir)

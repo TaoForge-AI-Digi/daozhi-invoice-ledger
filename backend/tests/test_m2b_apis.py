@@ -613,8 +613,8 @@ def test_disable_llm_switches_to_ocr_only(tmp_path, monkeypatch):
 
     env_file = tmp_path / ".env"
     monkeypatch.setenv("INVOICE_ENV_FILE", str(env_file))
-    monkeypatch.setenv("LLM_PROVIDER", "deepseek")
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test-fake-key-123456")
+    monkeypatch.setenv("LLM_PROVIDER", "modelbest")
+    monkeypatch.setenv("MODELBEST_API_KEY", "sk-test-fake-key-123456")
     config_module.clear_settings_cache()
     reset_llm_service()
 
@@ -632,7 +632,7 @@ def test_disable_llm_switches_to_ocr_only(tmp_path, monkeypatch):
 
     # Cleanup env
     monkeypatch.delenv("LLM_PROVIDER", raising=False)
-    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("MODELBEST_API_KEY", raising=False)
     config_module.clear_settings_cache()
     reset_llm_service()
 
@@ -645,10 +645,10 @@ def test_blank_api_key_blocks_base_url_override_and_allows_unchanged_url(tmp_pat
 
     env_file = tmp_path / ".env"
     monkeypatch.setenv("INVOICE_ENV_FILE", str(env_file))
-    monkeypatch.setenv("LLM_PROVIDER", "deepseek")
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-saved-secret-key-999")
-    monkeypatch.setenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1")
-    monkeypatch.setenv("DEEPSEEK_MODEL", "deepseek-chat")
+    monkeypatch.setenv("LLM_PROVIDER", "modelbest")
+    monkeypatch.setenv("MODELBEST_API_KEY", "sk-saved-secret-key-999")
+    monkeypatch.setenv("MODELBEST_BASE_URL", "https://api.modelbest.cn/v1")
+    monkeypatch.setenv("MODELBEST_MODEL_ID", "MiniCPM-V-4.7-35B-A3B")
     config_module.clear_settings_cache()
     reset_llm_service()
 
@@ -674,10 +674,10 @@ def test_blank_api_key_blocks_base_url_override_and_allows_unchanged_url(tmp_pat
         r_test_evil = c.post(
             "/api/settings/llm/test-config",
             json={
-                "provider": "deepseek",
+                "provider": "modelbest",
                 "api_key": "",
                 "base_url": "https://attacker.invalid/v1",
-                "model": "deepseek-chat",
+                "model": "MiniCPM-V-4.7-35B-A3B",
             },
         )
         assert r_test_evil.status_code == 400
@@ -688,49 +688,49 @@ def test_blank_api_key_blocks_base_url_override_and_allows_unchanged_url(tmp_pat
         r_cfg_evil = c.post(
             "/api/settings/llm/configure",
             json={
-                "provider": "deepseek",
+                "provider": "modelbest",
                 "api_key": "",
                 "base_url": "https://attacker.invalid/v1",
-                "model": "deepseek-reasoner",
+                "model": "MiniCPM-V-4.7-35B",
             },
         )
         assert r_cfg_evil.status_code == 400
-        saved_key, saved_model, saved_url = config_module.get_settings().get_provider_credentials("deepseek")
+        saved_key, saved_model, saved_url = config_module.get_settings().get_provider_credentials("modelbest")
         assert saved_key == "sk-saved-secret-key-999"
-        assert saved_url == "https://api.deepseek.com/v1"
-        assert saved_model == "deepseek-chat"
+        assert saved_url == "https://api.modelbest.cn/v1"
+        assert saved_model == "MiniCPM-V-4.7-35B-A3B"
 
         # 3. Blank api_key with unchanged base_url (omitted or matching trailing slash) still works
         r_test_ok = c.post(
             "/api/settings/llm/test-config",
             json={
-                "provider": "deepseek",
+                "provider": "modelbest",
                 "api_key": "",
-                "base_url": "https://api.deepseek.com/v1/",
-                "model": "deepseek-chat",
+                "base_url": "https://api.modelbest.cn/v1/",
+                "model": "MiniCPM-V-4.7-35B-A3B",
             },
         )
         assert r_test_ok.status_code == 200
         assert r_test_ok.json()["success"] is True
         assert len(post_calls) == 1
-        assert post_calls[0]["url"].startswith("https://api.deepseek.com/v1")
+        assert post_calls[0]["url"].startswith("https://api.modelbest.cn/v1")
 
         r_cfg_ok = c.post(
             "/api/settings/llm/configure",
             json={
-                "provider": "deepseek",
+                "provider": "modelbest",
                 "api_key": "",
-                "model": "deepseek-reasoner",
+                "model": "MiniCPM-V-4.7-35B",
             },
         )
         assert r_cfg_ok.status_code == 200
         assert r_cfg_ok.json()["success"] is True
-        saved_key2, saved_model2, saved_url2 = config_module.get_settings().get_provider_credentials("deepseek")
+        saved_key2, saved_model2, saved_url2 = config_module.get_settings().get_provider_credentials("modelbest")
         assert saved_key2 == "sk-saved-secret-key-999"
-        assert saved_model2 == "deepseek-reasoner"
-        assert saved_url2 == "https://api.deepseek.com/v1"
+        assert saved_model2 == "MiniCPM-V-4.7-35B"
+        assert saved_url2 == "https://api.modelbest.cn/v1"
     finally:
-        for env_key in ("LLM_PROVIDER", "DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL"):
+        for env_key in ("LLM_PROVIDER", "MODELBEST_API_KEY", "MODELBEST_BASE_URL", "MODELBEST_MODEL_ID"):
             monkeypatch.delenv(env_key, raising=False)
         config_module.clear_settings_cache()
         reset_llm_service()
